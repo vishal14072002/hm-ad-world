@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hmad_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hmad
+      POSTGRES_PASSWORD: hmad_secret_password
+      POSTGRES_DB: hmad_world
+    ports:
+      - "5432:5432"
+    volumes:
+      - hmad_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hmad -d hmad_world"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: hmad_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://hmad:hmad_secret_password@postgres:5432/hmad_world?schema=public
+      JWT_ACCESS_SECRET: change_this_access_secret_in_production
+      JWT_REFRESH_SECRET: change_this_refresh_secret_in_production
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      PORT: 3000
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "3000:3000"
+    volumes:
+      - hmad_uploads:/app/uploads
+
+volumes:
+  hmad_pgdata:
+  hmad_uploads:

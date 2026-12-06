@@ -1,0 +1,17 @@
+<div class="row">
+  @for (f of defs; track f.key) {
+    @if (f.type === 'search') {
+      <input class="in" type="search" [placeholder]="f.label" [(ngModel)]="values[f.key]" (ngModelChange)="emit()" style="flex:1;min-width:160px">
+    } @else if (f.type === 'date') {
+      <label class="mut">{{ f.label }} <input class="in" type="date" [(ngModel)]="values[f.key]" (ngModelChange)="emit()"></label>
+    } @else {
+      <select class="in" [(ngModel)]="values[f.key]" (ngModelChange)="emit()">
+        <option value="">{{ f.label }}</option>
+        @for (o of f.options || []; track o.value) {
+          <option [value]="o.value">{{ o.label }}</option>
+        }
+      </select>
+    }
+  }
+  <button type="button" class="btn ghost" (click)="clear()">Clear filters</button>
+</div>

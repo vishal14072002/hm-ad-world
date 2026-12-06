@@ -1,0 +1,35 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Budget</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'budget.edit'" type="button" class="btn" (click)="openModal('budget')"><span>+</span> Set budget</button>
+      <button *hasPermission="'budget.edit'" type="button" class="btn" (click)="openModal('expense')"><span>+</span> Add expense</button>
+    </span>
+  </div>
+</div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Budget and expenses</h3>
+  <div class="tw">
+    <table>
+      <tr><th>Project</th><th>Budget</th><th>Spent</th><th>Used</th></tr>
+      @for (b of rows; track b.projectId) {
+        <tr>
+          <td><b>{{ b.projectName }}</b></td>
+          <td>₹{{ b.budgetRupees | number:'1.0-0':'en-IN' }}</td>
+          <td>₹{{ b.spentRupees | number:'1.0-0':'en-IN' }}</td>
+          <td>
+            <div style="min-width:140px">
+              <span [class]="b.usedPct > 90 ? 'bad' : 'ok'">{{ b.usedPct }}%</span>
+              <div class="bar"><i [style.width.%]="b.usedPct"></i></div>
+            </div>
+          </td>
+        </tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal [open]="modalMode !== null" [title]="modalMode === 'budget' ? 'Set project budget' : 'Add expense'"
+  [okLabel]="modalMode === 'budget' ? 'Save budget' : 'Add expense'" [fields]="modalFields" [error]="modalError"
+  (close)="modalMode = null" (save)="submit($event)" />

@@ -1,0 +1,38 @@
+@if (open) {
+  <div class="mdl" (mousedown)="onBackdrop($event)">
+    <form class="mdl-card" role="dialog" aria-modal="true" (ngSubmit)="submit()" novalidate>
+      <div class="mdl-h">
+        <h2>{{ title }}</h2>
+        <button type="button" class="ib" (click)="close.emit()" aria-label="Close">✕</button>
+      </div>
+      <div class="mdl-b">
+        @for (f of fields; track f.key) {
+          <label [class.full]="f.full">
+            {{ f.label }}{{ f.required ? ' *' : '' }}
+            @if (f.type === 'select') {
+              <select class="in" [(ngModel)]="form[f.key]" [name]="f.key">
+                @for (o of f.options || []; track o.value) {
+                  <option [value]="o.value">{{ o.label }}</option>
+                }
+              </select>
+            } @else if (f.type === 'textarea') {
+              <textarea class="in" rows="4" [placeholder]="f.placeholder || ''" [(ngModel)]="form[f.key]" [name]="f.key"></textarea>
+            } @else if (f.type === 'file') {
+              <input class="in" type="file" [multiple]="!!f.multiple" (change)="onFileChange(f.key, $event)">
+            } @else {
+              <input class="in" [type]="f.type || 'text'" [placeholder]="f.placeholder || ''" [min]="f.min ?? null" [(ngModel)]="form[f.key]" [name]="f.key">
+            }
+          </label>
+        }
+      </div>
+      <p class="mdl-err" role="alert">{{ error }}</p>
+      <div class="mdl-f">
+        @if (extraActionLabel) {
+          <button type="button" class="btn ghost" (click)="extraAction.emit()">{{ extraActionLabel }}</button>
+        }
+        <button type="button" class="btn ghost" (click)="close.emit()">Cancel</button>
+        <button type="submit" class="btn">{{ okLabel }}</button>
+      </div>
+    </form>
+  </div>
+}

@@ -1,0 +1,17 @@
+<nav class="side" [class.show]="mobileOpen" aria-label="Sections">
+  <button class="sbt" type="button" (click)="toggleSidebar.emit()" [attr.aria-expanded]="expanded">
+    <i>&#10095;</i>
+  </button>
+  @for (item of items; track item.route) {
+    <a
+      *hasPermission="item.permission"
+      [routerLink]="item.route"
+      routerLinkActive="on"
+      [attr.data-r]="item.route"
+      [title]="item.label"
+      (click)="navigate.emit()"
+    >
+      <span>{{ item.icon }}</span>{{ item.label }}
+    </a>
+  }
+</nav>

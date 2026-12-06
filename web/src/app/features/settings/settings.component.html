@@ -1,0 +1,116 @@
+<div class="ph">
+  <div><p>Manage roles, users, permissions, and workspace preferences</p><h1>Settings</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'users.manage'" type="button" class="btn" (click)="openAddRole()"><span>+</span> Add role</button>
+      <button *hasPermission="'users.manage'" type="button" class="btn" (click)="openAddUser()"><span>+</span> Add user</button>
+      <button *hasPermission="'settings.edit'" type="button" class="btn" (click)="saveMatrix()">{{ savedMsg || 'Save permissions' }}</button>
+    </span>
+  </div>
+</div>
+
+<!-- User Control: Roles & Users (visible when role has users.manage) -->
+<div *hasPermission="'users.manage'" class="grid g2" style="margin-bottom:16px">
+  <div class="card">
+    <h3>Roles</h3>
+    <div class="tw">
+      <table>
+        <tr><th>ID</th><th>Role</th><th>Description</th><th></th></tr>
+        @for (r of roles; track r.id) {
+          <tr>
+            <td>{{ r.id }}</td>
+            <td><b>{{ r.name }}</b></td>
+            <td class="mut">{{ r.description || '—' }}</td>
+            <td>
+              <button type="button" class="chip" (click)="openEditRole(r)">Edit</button>
+            </td>
+          </tr>
+        }
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Users &amp; Role Assignment</h3>
+    <div class="tw">
+      <table>
+        <tr><th>ID</th><th>User</th><th>Role</th><th>Status</th><th></th></tr>
+        @for (u of users; track u.id) {
+          <tr>
+            <td>{{ u.id }}</td>
+            <td><i class="av">{{ u.name[0] }}</i><b>{{ u.name }}</b><br><small class="mut">{{ u.email }}</small></td>
+            <td><span class="b info">{{ u.roleName }}</span></td>
+            <td><span class="b" [class]="u.isActive ? 'ok' : 'bad'">{{ u.isActive ? 'Active' : 'Disabled' }}</span></td>
+            <td style="white-space:nowrap">
+              <button type="button" class="chip" (click)="openEditUser(u)">Edit</button>
+              <button type="button" class="chip" style="margin-left:4px" (click)="toggleActive(u)">
+                {{ u.isActive ? 'Disable' : 'Enable' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Role x Permission Matrix -->
+<div class="card" style="margin-bottom:16px">
+  <h3>Roles and permissions matrix</h3>
+  <div class="tw">
+    <table>
+      <tr>
+        <th>Permission</th>
+        @for (r of roles; track r.id) { <th>{{ r.name }}</th> }
+      </tr>
+      @for (p of permissions; track p.id) {
+        <tr>
+          <td><b>{{ p.label }}</b><br><small class="mut">{{ p.key }}</small></td>
+          @for (r of roles; track r.id) {
+            <td>
+              <select class="in" [ngModel]="getScope(r.id, p.id)" (ngModelChange)="setScope(r.id, p.id, $event)"
+                [disabled]="r.name === 'CEO' || !auth.hasPermission('settings.edit')">
+                <option value="none">none</option>
+                <option value="own">own</option>
+                <option value="team">team</option>
+                <option value="all">all</option>
+              </select>
+            </td>
+          }
+        </tr>
+      }
+    </table>
+  </div>
+</div>
+
+<!-- Workflow & Integrations -->
+<div class="grid g2">
+  <div class="card">
+    <h3>Workflow and notifications</h3>
+    @if (prefs) {
+      <label class="tg">Email me when I am assigned a task<input type="checkbox" [(ngModel)]="prefs.workflow.emailOnAssign" (ngModelChange)="savePrefs()"></label>
+      <label class="tg">Notify the team on milestone changes<input type="checkbox" [(ngModel)]="prefs.workflow.notifyMilestone" (ngModelChange)="savePrefs()"></label>
+      <label class="tg">Require review before Done<input type="checkbox" [(ngModel)]="prefs.workflow.requireReviewBeforeDone" (ngModelChange)="savePrefs()"></label>
+      <label class="tg">Weekly progress report<input type="checkbox" [(ngModel)]="prefs.workflow.weeklyProgressReport" (ngModelChange)="savePrefs()"></label>
+    }
+  </div>
+  <div class="card">
+    <h3>Integrations</h3>
+    @if (prefs) {
+      <label class="tg">WhatsApp<input type="checkbox" [(ngModel)]="prefs.integrations.whatsapp" (ngModelChange)="savePrefs()"></label>
+      <label class="tg">Slack<input type="checkbox" [(ngModel)]="prefs.integrations.slack" (ngModelChange)="savePrefs()"></label>
+      <label class="tg">Google Drive<input type="checkbox" [(ngModel)]="prefs.integrations.googleDrive" (ngModelChange)="savePrefs()"></label>
+      <label class="tg">GitHub<input type="checkbox" [(ngModel)]="prefs.integrations.github" (ngModelChange)="savePrefs()"></label>
+    }
+  </div>
+</div>
+
+<app-form-modal
+  [open]="modalMode !== null"
+  [title]="modalTitle"
+  [okLabel]="modalOkLabel"
+  [fields]="modalFields"
+  [error]="modalError"
+  (close)="modalMode = null"
+  (save)="submitModal($event)"
+/>

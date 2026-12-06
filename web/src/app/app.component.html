@@ -1,0 +1,50 @@
+@if (isLoginRoute) {
+  <router-outlet />
+} @else {
+  <div class="app" [class.open]="sidebarOpen">
+    <app-sidebar
+      [expanded]="sidebarOpen"
+      [mobileOpen]="mobileOpen"
+      (toggleSidebar)="toggleSidebar()"
+      (navigate)="mobileOpen = false"
+    />
+    <div class="main">
+      <app-topbar
+        [user]="auth.currentUser"
+        [showPeriodPills]="isDashboard"
+        [period]="period"
+        (periodChange)="period = $event"
+        (toggleMobile)="mobileOpen = !mobileOpen"
+        (toggleTheme)="theme.toggle()"
+        (newProject)="openNewProjectModal()"
+        (editProfile)="openEditProfile()"
+        (logout)="logout()"
+      />
+      <main class="content">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+
+  <app-form-modal
+    [open]="projectModalOpen"
+    title="New project"
+    okLabel="Save project"
+    extraActionLabel="Go to Projects"
+    [fields]="projectFields"
+    [error]="projectModalError"
+    (close)="projectModalOpen = false"
+    (extraAction)="goToProjectsFromModal()"
+    (save)="saveNewProject($event)"
+  />
+
+  <app-form-modal
+    [open]="profileModalOpen"
+    title="Edit profile"
+    okLabel="Save profile"
+    [fields]="profileFields"
+    [error]="profileModalError"
+    (close)="profileModalOpen = false"
+    (save)="saveProfile($event)"
+  />
+}

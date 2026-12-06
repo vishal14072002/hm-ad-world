@@ -1,0 +1,29 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Time Tracking</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'time.edit'" type="button" class="btn" (click)="openLog()"><span>+</span> Log time</button>
+    </span>
+  </div>
+</div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Timesheet – this week</h3>
+  <div class="tw">
+    <table>
+      <tr><th>Person</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Total</th></tr>
+      @for (r of rows; track r.userId) {
+        <tr>
+          <td><i class="av">{{ r.userName[0] }}</i>{{ r.userName }}</td>
+          @for (d of r.days; track $index) { <td>{{ d }}</td> }
+          <td><b>{{ r.total }} h</b></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="mut">No matching results.</td></tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal [open]="modalOpen" title="Log time" okLabel="Save entry" [fields]="modalFields" [error]="modalError"
+  (close)="modalOpen = false" (save)="submitLog($event)" />

@@ -1,0 +1,49 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Projects</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'projects.edit'" type="button" class="btn" (click)="openNew()"><span>+</span> New project</button>
+    </span>
+  </div>
+</div>
+
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+
+<div class="card">
+  <h3>All projects</h3>
+  <div class="tw">
+    <table>
+      <tr><th>Project</th><th>Owner</th><th>Status</th><th>Progress</th><th>Start</th><th>Due</th><th></th></tr>
+      @for (p of projects; track p.id) {
+        <tr>
+          <td><b>{{ p.name }}</b></td>
+          <td><i class="av">{{ p.ownerName[0] }}</i>{{ p.ownerName }}</td>
+          <td><app-badge [text]="p.status" /></td>
+          <td>
+            <div style="min-width:110px">
+              <small class="mut">{{ p.progress }}%</small>
+              <div class="bar"><i [style.width.%]="p.progress"></i></div>
+            </div>
+          </td>
+          <td>{{ p.startDate | date:'d MMM' }}</td>
+          <td>{{ p.dueDate | date:'d MMM' }}</td>
+          <td>
+            <button *hasPermission="'projects.edit'" type="button" class="chip" (click)="openEdit(p)">Edit</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="mut">No matching results.</td></tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal
+  [open]="modalOpen"
+  [title]="editingProject ? 'Edit project' : 'New project'"
+  [okLabel]="editingProject ? 'Save project' : 'Add project'"
+  [fields]="modalFields"
+  [error]="modalError"
+  (close)="modalOpen = false"
+  (save)="saveProject($event)"
+/>

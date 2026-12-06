@@ -1,0 +1,45 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Milestones</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'milestones.edit'" type="button" class="btn" (click)="openNew()"><span>+</span> Add milestone</button>
+    </span>
+  </div>
+</div>
+
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+
+<div class="card">
+  <h3>Milestones</h3>
+  <div class="tw">
+    <table>
+      <tr><th>Milestone</th><th>Project</th><th>Date</th><th>Status</th></tr>
+      @for (m of milestones; track m.id) {
+        <tr>
+          <td><b>{{ m.title }}</b></td>
+          <td>{{ m.projectName }}</td>
+          <td>{{ m.dueDate | date:'d MMM' }}</td>
+          <td>
+            <select class="in" [ngModel]="m.status" (ngModelChange)="changeStatus(m.id, $event)" [disabled]="!auth.hasPermission('milestones.edit')">
+              <option value="Upcoming">Upcoming</option>
+              <option value="At Risk">At Risk</option>
+              <option value="Reached">Reached</option>
+            </select>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="4" class="mut">No matching results.</td></tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal
+  [open]="modalOpen"
+  title="Add milestone"
+  okLabel="Add milestone"
+  [fields]="modalFields"
+  [error]="modalError"
+  (close)="modalOpen = false"
+  (save)="createMilestone($event)"
+/>

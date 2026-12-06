@@ -1,0 +1,31 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Files</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'files.upload'" type="button" class="btn" (click)="openUpload()"><span>+</span> Upload files</button>
+    </span>
+  </div>
+</div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Files and documents</h3>
+  <div class="tw">
+    <table>
+      <tr><th>Name</th><th>Project</th><th>Uploaded by</th><th>Size</th><th>Date</th></tr>
+      @for (f of files; track f.id) {
+        <tr>
+          <td><a [href]="'/api/files/' + f.id + '/download'" target="_blank">📄 {{ f.name }}</a></td>
+          <td>{{ f.projectName }}</td>
+          <td>{{ f.uploadedBy }}</td>
+          <td>{{ formatSize(f.sizeBytes) }}</td>
+          <td>{{ f.createdAt | date:'dd MMM' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5" class="mut">No matching results.</td></tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal [open]="modalOpen" title="Upload files" okLabel="Upload" [fields]="modalFields" [error]="modalError"
+  (close)="modalOpen = false" (save)="upload($event)" />

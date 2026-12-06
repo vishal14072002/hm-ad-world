@@ -1,0 +1,119 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Dashboard</h1></div>
+  <div class="ph-r">
+    <input class="search" type="search" placeholder="Search in this tab…" [(ngModel)]="q">
+  </div>
+</div>
+
+@if (data) {
+  <div class="dg">
+    <!-- My Tasks -->
+    <section class="card a-t">
+      <h3>My Tasks <a class="ib mini" routerLink="/tasks" aria-label="Open My Tasks">&#8599;</a></h3>
+      <div class="pills">
+        <button type="button" [class.on]="dt === 'today'" (click)="dt = 'today'">Today</button>
+        <button type="button" [class.on]="dt === 'tomorrow'" (click)="dt = 'tomorrow'">Tomorrow</button>
+        <button type="button" [class.on]="dt === 'upcoming'" (click)="dt = 'upcoming'">Upcoming</button>
+      </div>
+      <div style="margin-top:14px">
+        @for (t of filteredTasks; track t.id; let i = $index) {
+          <div class="tk2" [class]="'tk2 t' + ((i % 4) + 1) + (t.status === 'Done' ? ' done' : '')">
+            <i class="av sq">{{ t.projectName[0] }}</i>
+            <div>
+              <b>{{ t.title }}</b>
+              <small>{{ t.projectName }}, due {{ t.dueDate | date:'d MMM' }}</small>
+              <small>{{ t.assigneeName }}</small>
+            </div>
+            <button type="button" class="chk" (click)="toggleTask(t)">{{ t.status === 'Done' ? '✓' : '' }}</button>
+          </div>
+        } @empty {
+          <p class="mut">No tasks here.</p>
+        }
+      </div>
+    </section>
+
+    <!-- Projects Overview Donut -->
+    <section class="card a-p">
+      <h3>Projects Overview <a class="ib mini" routerLink="/projects" aria-label="Open Projects Overview">&#8599;</a></h3>
+      <svg class="donut" viewBox="0 0 140 140" role="img" aria-label="Projects by status">
+        <g transform="rotate(-90 70 70)">
+          @for (s of donutSegments; track s.label) {
+            @if (s.value > 0) {
+              <circle cx="70" cy="70" r="52" fill="none" [attr.stroke]="s.color" stroke-width="20"
+                [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset" />
+            }
+          }
+        </g>
+        <text x="70" y="68" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">{{ data.projectsOverview.total }}</text>
+        <text x="70" y="84" text-anchor="middle" font-size="9" fill="var(--muted)">projects</text>
+      </svg>
+      <div class="lg">
+        @for (s of donutSegments; track s.label) {
+          <span><i [style.background]="s.color"></i>{{ s.label }}: {{ s.value }}</span>
+        }
+      </div>
+    </section>
+
+    <!-- Done vs Open Tasks -->
+    <section class="card a-i">
+      <h3>Done vs Open Tasks <a class="ib mini" routerLink="/tasks" aria-label="Open Done vs Open Tasks">&#8599;</a></h3>
+      @if (data.doneVsOpenByProject.length) {
+        <svg [attr.viewBox]="'0 0 300 ' + (data.doneVsOpenByProject.length * 24 + 6)" style="width:100%">
+          @for (r of data.doneVsOpenByProject; track r.projectName; let i = $index) {
+            <text x="0" [attr.y]="i * 24 + 16" font-size="9" fill="var(--muted)">{{ r.projectName.split(' ').slice(0, 2).join(' ') }}</text>
+            <rect x="78" [attr.y]="i * 24 + 4" [attr.width]="barW(r.done)" height="16" rx="4" fill="#1fb26b" />
+            <rect [attr.x]="78 + barW(r.done)" [attr.y]="i * 24 + 4" [attr.width]="barW(r.open)" height="16" rx="4" fill="#8b2fd6" />
+            <text [attr.x]="78 + barW(r.done + r.open) + 6" [attr.y]="i * 24 + 16" font-size="9" fill="var(--muted)">{{ r.done }}/{{ r.done + r.open }}</text>
+          }
+        </svg>
+        <div class="lg">
+          <span><i style="background:#1fb26b"></i>Done</span>
+          <span><i style="background:#8b2fd6"></i>Still open</span>
+        </div>
+      } @else {
+        <p class="mut">No tasks are linked to projects yet.</p>
+      }
+    </section>
+
+    <!-- Upcoming Milestones -->
+    <section class="card a-m">
+      <h3>Upcoming Milestones <a class="ib mini" routerLink="/milestones" aria-label="Open Upcoming Milestones">&#8599;</a></h3>
+      @for (m of filteredMilestones; track m.id) {
+        <div class="mt">
+          <div><small>{{ m.projectName }}</small><b>{{ m.title }}</b></div>
+          <div style="text-align:right"><b>{{ m.dueDate | date:'d MMM' }}</b><br><app-badge [text]="m.status" /></div>
+        </div>
+      } @empty {
+        <p class="mut">No upcoming milestones.</p>
+      }
+    </section>
+
+    <!-- Task Overview -->
+    <section class="card a-v">
+      <h3>Task Overview <span class="mut" style="font-weight:500;font-size:12px">{{ periodLabel }}</span></h3>
+      @for (r of taskOverviewRows; track r.label) {
+        <div class="r">
+          <div><span>{{ r.label }}</span><span class="mut">{{ r.count }} of {{ periodTasksCount }} tasks</span></div>
+          <div class="trk"><i [style.width.%]="r.pct" [style.background]="r.color"></i></div>
+        </div>
+      }
+    </section>
+
+    <!-- Open Issues -->
+    <section class="card a-k">
+      <h3>Open Issues <a class="ib mini" routerLink="/issues" aria-label="Open Open Issues">&#8599;</a></h3>
+      @for (iss of filteredIssues; track iss.id) {
+        <div class="tc">
+          <i class="av">{{ iss.ownerName[0] }}</i>
+          <div>
+            <b>{{ iss.title }}</b>
+            <p class="mut" style="margin:2px 0 8px;font-size:12px">{{ iss.projectName }}, {{ iss.severity }} severity</p>
+            <button type="button" class="chip" (click)="resolveIssue(iss.id)">Mark resolved</button>
+          </div>
+        </div>
+      } @empty {
+        <p class="mut">No open tickets.</p>
+      }
+    </section>
+  </div>
+}

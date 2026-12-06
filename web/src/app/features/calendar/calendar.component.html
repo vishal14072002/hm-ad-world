@@ -1,0 +1,19 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Calendar</h1></div></div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="filters = $event" />
+<div class="card">
+  <h3>December 2026</h3>
+  <div class="tw">
+    <div class="cal">
+      @for (d of weekdays; track d) { <div class="h">{{ d }}</div> }
+      @for (b of blanks; track b) { <div style="opacity:.3"></div> }
+      @for (day of days; track day) {
+        <div [class.td]="day === 5">
+          <b>{{ day }}</b>
+          @for (ev of eventsForDay(day); track ev.id) {
+            <em>{{ ev.title }}</em>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

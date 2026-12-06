@@ -1,0 +1,44 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Tasks</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'tasks.edit'" type="button" class="btn" (click)="openNew()"><span>+</span> Add task</button>
+    </span>
+  </div>
+</div>
+
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+
+<div class="card">
+  <h3>Task list</h3>
+  <div class="tw">
+    <table>
+      <tr><th>Task</th><th>Project</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr>
+      @for (t of tasks; track t.id) {
+        <tr>
+          <td>{{ t.title }}</td>
+          <td>{{ t.projectName }}</td>
+          <td><i class="av">{{ t.assigneeName[0] }}</i>{{ t.assigneeName }}</td>
+          <td><app-badge [text]="t.priority" /></td>
+          <td><app-badge [text]="t.status" /></td>
+          <td>{{ t.dueDate | date:'d MMM' }}</td>
+          <td>
+            <button *hasPermission="'tasks.edit'" type="button" class="chip" (click)="openEdit(t)">Edit</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="mut">No matching results.</td></tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal
+  [open]="modalOpen"
+  [title]="editingTask ? 'Edit task' : 'Add task'"
+  [okLabel]="editingTask ? 'Save task' : 'Add task'"
+  [fields]="modalFields"
+  [error]="modalError"
+  (close)="modalOpen = false"
+  (save)="saveTask($event)"
+/>

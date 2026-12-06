@@ -1,0 +1,118 @@
+<div class="lgn" role="dialog" aria-modal="true" aria-labelledby="lgt">
+  @if (mode === 'login') {
+    <form class="lgn-card" (ngSubmit)="submit()" novalidate>
+      <div class="logo"><b>hm ad</b><small>WORLD</small></div>
+      <h1 id="lgt">Log in</h1>
+      @if (successMsg) {
+        <p class="ok" style="text-align:center;font-size:13px;margin:0">{{ successMsg }}</p>
+      }
+      <label>
+        Email
+        <input class="in" type="email" name="email" autocomplete="username" placeholder="you@company.com" [(ngModel)]="email">
+      </label>
+      <label>
+        Password
+        <span class="lgn-pw">
+          <input class="in" [type]="showPw ? 'text' : 'password'" name="password" autocomplete="current-password" placeholder="Your password" [(ngModel)]="password">
+          <button type="button" class="lgn-eye" (click)="showPw = !showPw" [attr.aria-label]="showPw ? 'Hide password' : 'Show password'">
+            {{ showPw ? '🙈' : '👁' }}
+          </button>
+        </span>
+      </label>
+      <p class="lgn-err" role="alert">{{ error }}</p>
+      <button class="btn" type="submit" [disabled]="loading">{{ loading ? 'Logging in…' : 'Log in' }}</button>
+      <div class="lgn-links">
+        <button type="button" class="link-btn" (click)="switchMode('forgot')">Forgot password?</button>
+        <button type="button" class="link-btn" (click)="switchMode('signup')">Create account (Sign up)</button>
+      </div>
+      <p class="lgn-note">Initial CEO account:</p>
+      <div class="lgn-demo">
+        <button type="button" class="chip" (click)="fillCeo()">Fill CEO (ceo&#64;company.com)</button>
+      </div>
+    </form>
+  } @else if (mode === 'signup') {
+    <form class="lgn-card" (ngSubmit)="submitSignup()" novalidate>
+      <div class="logo"><b>hm ad</b><small>WORLD</small></div>
+      <h1 id="lgt">Create account</h1>
+      <p class="lgn-note">New accounts start with Dashboard access until the CEO assigns a role.</p>
+      <label>
+        Full name *
+        <input class="in" type="text" name="name" placeholder="Your full name" [(ngModel)]="name">
+      </label>
+      <label>
+        Email *
+        <input class="in" type="email" name="email" autocomplete="email" placeholder="you@company.com" [(ngModel)]="email">
+      </label>
+      <label>
+        Job title
+        <input class="in" type="text" name="jobTitle" placeholder="e.g. Designer, Developer" [(ngModel)]="jobTitle">
+      </label>
+      <label>
+        Password *
+        <span class="lgn-pw">
+          <input class="in" [type]="showPw ? 'text' : 'password'" name="password" placeholder="Min 6 characters" [(ngModel)]="password">
+          <button type="button" class="lgn-eye" (click)="showPw = !showPw" [attr.aria-label]="showPw ? 'Hide password' : 'Show password'">
+            {{ showPw ? '🙈' : '👁' }}
+          </button>
+        </span>
+      </label>
+      <label>
+        Confirm password *
+        <span class="lgn-pw">
+          <input class="in" [type]="showConfirmPw ? 'text' : 'password'" name="confirmPassword" placeholder="Re-enter password" [(ngModel)]="confirmPassword">
+          <button type="button" class="lgn-eye" (click)="showConfirmPw = !showConfirmPw" [attr.aria-label]="showConfirmPw ? 'Hide password' : 'Show password'">
+            {{ showConfirmPw ? '🙈' : '👁' }}
+          </button>
+        </span>
+      </label>
+      <p class="lgn-err" role="alert">{{ error }}</p>
+      <button class="btn" type="submit" [disabled]="loading">{{ loading ? 'Creating account…' : 'Sign up' }}</button>
+      <div class="lgn-links">
+        <button type="button" class="link-btn" (click)="switchMode('login')">Already have an account? Log in</button>
+      </div>
+    </form>
+  } @else if (mode === 'forgot') {
+    <form class="lgn-card" (ngSubmit)="requestReset()" novalidate>
+      <div class="logo"><b>hm ad</b><small>WORLD</small></div>
+      <h1 id="lgt">Forgot password</h1>
+      <p class="lgn-note">Enter your account email to generate a 6-digit reset code.</p>
+      <label>
+        Email
+        <input class="in" type="email" name="email" placeholder="you@company.com" [(ngModel)]="email">
+      </label>
+      <p class="lgn-err" role="alert">{{ error }}</p>
+      <button class="btn" type="submit" [disabled]="loading">{{ loading ? 'Generating…' : 'Send reset code' }}</button>
+      <div class="lgn-links">
+        <button type="button" class="link-btn" (click)="switchMode('login')">Back to Log in</button>
+      </div>
+    </form>
+  } @else {
+    <form class="lgn-card" (ngSubmit)="submitReset()" novalidate>
+      <div class="logo"><b>hm ad</b><small>WORLD</small></div>
+      <h1 id="lgt">Reset password</h1>
+      @if (devCodeHint) {
+        <p class="ok" style="text-align:center;font-size:13px;margin:0">
+          Reset code: <b>{{ devCodeHint }}</b>
+        </p>
+      }
+      <label>
+        6-digit code
+        <input class="in" type="text" name="code" placeholder="e.g. 123456" [(ngModel)]="resetCode">
+      </label>
+      <label>
+        New password
+        <span class="lgn-pw">
+          <input class="in" [type]="showPw ? 'text' : 'password'" name="newPassword" placeholder="Minimum 6 characters" [(ngModel)]="newPassword">
+          <button type="button" class="lgn-eye" (click)="showPw = !showPw" [attr.aria-label]="showPw ? 'Hide password' : 'Show password'">
+            {{ showPw ? '🙈' : '👁' }}
+          </button>
+        </span>
+      </label>
+      <p class="lgn-err" role="alert">{{ error }}</p>
+      <button class="btn" type="submit" [disabled]="loading">{{ loading ? 'Updating…' : 'Update password' }}</button>
+      <div class="lgn-links">
+        <button type="button" class="link-btn" (click)="switchMode('login')">Back to Log in</button>
+      </div>
+    </form>
+  }
+</div>

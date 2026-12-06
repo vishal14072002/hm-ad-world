@@ -1,0 +1,153 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import {
+  ActivityLogItem,
+  BudgetRow,
+  DiscussionComment,
+  FileAssetRow,
+  IssueItem,
+  MilestoneItem,
+  OrgNode,
+  Project,
+  TaskItem,
+  TimesheetRow,
+  UserRow,
+} from '../models/types';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  constructor(private http: HttpClient) {}
+
+  private toParams(obj: Record<string, string | undefined>) {
+    let p = new HttpParams();
+    Object.entries(obj).forEach(([k, v]) => {
+      if (v !== undefined && v !== '') p = p.set(k, v);
+    });
+    return p;
+  }
+
+  getDashboard(period: string) {
+    return this.http.get<any>('/api/dashboard', { params: { period } });
+  }
+
+  getProjects(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<{ items: Project[]; total: number }>('/api/projects', { params: this.toParams(filters) });
+  }
+  createProject(payload: any) {
+    return this.http.post<Project>('/api/projects', payload);
+  }
+  updateProject(id: number, payload: any) {
+    return this.http.patch<Project>(`/api/projects/${id}`, payload);
+  }
+
+  getTasks(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<{ items: TaskItem[]; total: number }>('/api/tasks', { params: this.toParams(filters) });
+  }
+  createTask(payload: any) {
+    return this.http.post<TaskItem>('/api/tasks', payload);
+  }
+  updateTask(id: number, payload: any) {
+    return this.http.patch<TaskItem>(`/api/tasks/${id}`, payload);
+  }
+
+  getMilestones(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<MilestoneItem[]>('/api/milestones', { params: this.toParams(filters) });
+  }
+  createMilestone(payload: any) {
+    return this.http.post<MilestoneItem>('/api/milestones', payload);
+  }
+  updateMilestoneStatus(id: number, status: string) {
+    return this.http.patch<MilestoneItem>(`/api/milestones/${id}`, { status });
+  }
+
+  getIssues(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<IssueItem[]>('/api/issues', { params: this.toParams(filters) });
+  }
+  createIssue(payload: any) {
+    return this.http.post<IssueItem>('/api/issues', payload);
+  }
+  updateIssueStatus(id: number, status: string) {
+    return this.http.patch<IssueItem>(`/api/issues/${id}`, { status });
+  }
+
+  getUsers(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<UserRow[]>('/api/users', { params: this.toParams(filters) });
+  }
+  createUser(payload: any) {
+    return this.http.post<UserRow>('/api/users', payload);
+  }
+  updateUser(id: number, payload: any) {
+    return this.http.patch<UserRow>(`/api/users/${id}`, payload);
+  }
+  getRoles() {
+    return this.http.get<Array<{ id: number; name: string; description: string | null; _count?: { users: number } }>>('/api/roles');
+  }
+  createRole(payload: { name: string; description?: string }) {
+    return this.http.post('/api/roles', payload);
+  }
+  updateRole(id: number, payload: { name?: string; description?: string }) {
+    return this.http.patch(`/api/roles/${id}`, payload);
+  }
+  getOrgChart() {
+    return this.http.get<OrgNode>('/api/users/org-chart');
+  }
+
+  getTimesheet(userId?: string) {
+    return this.http.get<TimesheetRow[]>('/api/time-entries', { params: this.toParams({ userId }) });
+  }
+  logTime(payload: any) {
+    return this.http.post('/api/time-entries', payload);
+  }
+
+  getBudgets(projectId?: string) {
+    return this.http.get<BudgetRow[]>('/api/budget', { params: this.toParams({ projectId }) });
+  }
+  setBudget(projectId: number, amountRupees: number) {
+    return this.http.put(`/api/budget/${projectId}`, { amountRupees });
+  }
+  addExpense(projectId: number, note: string, amountRupees: number) {
+    return this.http.post(`/api/budget/${projectId}/expenses`, { note, amountRupees });
+  }
+
+  getFiles(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<FileAssetRow[]>('/api/files', { params: this.toParams(filters) });
+  }
+  uploadFiles(projectId: number, files: File[]) {
+    const fd = new FormData();
+    fd.append('projectId', String(projectId));
+    files.forEach((f) => fd.append('files', f));
+    return this.http.post('/api/files/upload', fd);
+  }
+
+  getComments(q?: string) {
+    return this.http.get<DiscussionComment[]>('/api/discussions', { params: this.toParams({ q }) });
+  }
+  postComment(body: string, projectId?: number) {
+    return this.http.post<DiscussionComment>('/api/discussions', { body, projectId });
+  }
+
+  getReports() {
+    return this.http.get<{ resourceUsage: Array<{ name: string; completed: number }>; burndownActual: number[] }>('/api/reports');
+  }
+
+  getActivity(filters: Record<string, string | undefined> = {}) {
+    return this.http.get<ActivityLogItem[]>('/api/activity', { params: this.toParams(filters) });
+  }
+
+  getCalendarEvents() {
+    return this.http.get<Array<{ id: string; title: string; date: string; type: string }>>('/api/calendar');
+  }
+
+  getPermissionMatrix() {
+    return this.http.get<any>('/api/settings/permissions');
+  }
+  updatePermissionMatrix(entries: Array<{ roleId: number; permissionId: number; scope: string }>) {
+    return this.http.put('/api/settings/permissions', { entries });
+  }
+  getPreferences() {
+    return this.http.get<any>('/api/settings/preferences');
+  }
+  updatePreferences(prefs: any) {
+    return this.http.put('/api/settings/preferences', prefs);
+  }
+}

@@ -1,0 +1,15 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Activity Log</h1></div></div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Notifications and activity</h3>
+  <ul class="tl">
+    @for (a of items; track a.id) {
+      <li>
+        <b>{{ a.actorName }}</b> {{ a.action }}<br>
+        <small class="mut">{{ a.createdAt | date:'medium' }}</small>
+      </li>
+    } @empty {
+      <p class="mut">No activity yet.</p>
+    }
+  </ul>
+</div>

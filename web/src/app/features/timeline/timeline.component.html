@@ -1,0 +1,14 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Timeline</h1></div></div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Project timeline (Sep 2026 – Jan 2027)</h3>
+  <div class="tw">
+    <div class="gr">
+      @for (p of projects; track p.id) {
+        <span>{{ p.name }}</span>
+        <div class="gt"><i [style.left.%]="leftPct(p.startDate)" [style.width.%]="widthPct(p.startDate, p.dueDate)"></i></div>
+      }
+    </div>
+  </div>
+  <p class="mut">Bars show start to due date. Dependencies: Mobile App starts after Website Revamp design sign-off.</p>
+</div>

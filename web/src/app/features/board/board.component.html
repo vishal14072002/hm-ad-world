@@ -1,0 +1,21 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Board</h1></div></div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+
+<div class="board">
+  @for (s of statuses; track s) {
+    <div class="col" [class.over]="overCol === s" (dragover)="onDragOver($event, s)" (dragleave)="overCol = ''" (drop)="onDrop($event, s)">
+      <h4>{{ s }}<span class="mut">{{ tasksFor(s).length }}</span></h4>
+      @for (t of tasksFor(s); track t.id) {
+        <div class="tk" draggable="true" (dragstart)="draggedId = t.id">
+          <p>{{ t.title }}</p>
+          <div class="row" style="margin:0;justify-content:space-between">
+            <small>{{ t.projectName }}</small>
+            <app-badge [text]="t.priority" />
+          </div>
+          <div style="margin-top:8px"><i class="av">{{ t.assigneeName[0] }}</i>{{ t.assigneeName }}</div>
+        </div>
+      }
+    </div>
+  }
+</div>
+<p class="mut">Drag cards between columns to update their status.</p>

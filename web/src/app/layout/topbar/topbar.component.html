@@ -1,0 +1,44 @@
+<div class="top">
+  <button class="ib burger" type="button" (click)="toggleMobile.emit()" aria-label="Open menu">☰</button>
+  <a class="logo" routerLink="/dashboard" aria-label="hm ad World home">
+    <b>hm ad</b><small>WORLD</small>
+  </a>
+  <span style="flex:1"></span>
+  @if (showPeriodPills) {
+    <div class="pills" role="group" aria-label="Dashboard period">
+      <button type="button" [class.on]="period === 'today'" (click)="periodChange.emit('today')">Today</button>
+      <button type="button" [class.on]="period === 'week'" (click)="periodChange.emit('week')">This Week</button>
+      <button type="button" [class.on]="period === 'month'" (click)="periodChange.emit('month')">This Month</button>
+    </div>
+  }
+  <button *hasPermission="'projects.edit'" type="button" class="cta" (click)="newProject.emit()">
+    New Project <i>+</i>
+  </button>
+  <a *hasPermission="'activity.view'" class="ib" routerLink="/activity" aria-label="Notifications">🔔<span class="dot">4</span></a>
+  <button class="ib" type="button" (click)="toggleTheme.emit()" title="Switch theme">◐</button>
+
+  @if (user) {
+    <div class="profile-wrap" (click)="$event.stopPropagation()">
+      <button type="button" class="me profile-btn" (click)="toggleProfile($event)" [attr.aria-expanded]="profileOpen">
+        <i class="av">{{ user.initials }}</i>
+        <div><b>{{ user.name }}</b><small>{{ user.jobTitle }}</small></div>
+        <span class="chev">▾</span>
+      </button>
+
+      @if (profileOpen) {
+        <div class="profile-menu" role="menu">
+          <div class="pm-head">
+            <i class="av">{{ user.initials }}</i>
+            <div>
+              <b>{{ user.name }}</b>
+              <small>{{ user.email }}</small>
+              <span class="b info" style="margin-top:4px">{{ user.role }}</span>
+            </div>
+          </div>
+          <button type="button" class="pm-item" (click)="onEditProfile()">✏ Edit profile</button>
+          <button type="button" class="pm-item bad" (click)="onLogout()">⏻ Sign out</button>
+        </div>
+      }
+    </div>
+  }
+</div>

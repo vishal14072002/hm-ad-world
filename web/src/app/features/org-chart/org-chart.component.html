@@ -1,0 +1,31 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Org Chart</h1></div></div>
+<div class="card">
+  <h3>Company hierarchy</h3>
+  @if (root) {
+    <div class="org">
+      <div class="tree">
+        <ul>
+          <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: root, level: 0 }"></ng-container>
+        </ul>
+      </div>
+    </div>
+  }
+  <small class="mut">Reporting lines flow from top to bottom (built from manager_id).</small>
+</div>
+
+<ng-template #nodeTpl let-node let-level="level">
+  <li>
+    <div [class]="'node l' + (level > 3 ? 3 : level)">
+      <i class="av">{{ initials(node.name) }}</i>
+      <b>{{ node.name }}</b>
+      <small>{{ node.role }}</small>
+    </div>
+    @if (node.children?.length) {
+      <ul>
+        @for (c of node.children; track c.id) {
+          <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: c, level: level + 1 }"></ng-container>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

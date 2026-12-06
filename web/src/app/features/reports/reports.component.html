@@ -1,0 +1,22 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Reports</h1></div></div>
+<div class="grid g2">
+  <div class="card">
+    <h3>Burndown</h3>
+    <svg viewBox="0 0 400 190" style="width:100%">
+      <polyline [attr.points]="idealPoints" fill="none" stroke="var(--muted)" stroke-dasharray="5 5" stroke-width="2" />
+      <polyline [attr.points]="actualPoints" fill="none" stroke="var(--bt)" stroke-width="3" />
+    </svg>
+    <small class="mut">Dashed: ideal. Solid: actual remaining work.</small>
+  </div>
+  <div class="card">
+    <h3>Resource usage (tasks assigned)</h3>
+    @for (u of resourceUsage; track u.name) {
+      <div style="margin-bottom:14px">
+        <div class="row" style="margin:0 0 6px;justify-content:space-between">
+          <span>{{ u.name }}</span><span class="mut">{{ u.completed }}</span>
+        </div>
+        <div class="bar"><i [style.width.%]="(u.completed / maxVal) * 100"></i></div>
+      </div>
+    }
+  </div>
+</div>

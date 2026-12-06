@@ -1,0 +1,15 @@
+<div class="ph"><div><p>Manage and track your projects</p><h1>Team</h1></div></div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="grid">
+  @for (m of members; track m.id) {
+    <div class="card">
+      <h3><span><i class="av">{{ m.name[0] }}</i>{{ m.name }}</span></h3>
+      <p class="mut" style="margin:0 0 12px">{{ m.jobTitle }}</p>
+      <div class="row" style="margin:0 0 6px;justify-content:space-between">
+        <span>Workload</span>
+        <b [class]="m.workloadPct > 100 ? 'bad' : 'ok'">{{ m.workloadPct }}%</b>
+      </div>
+      <div class="bar"><i [style.width.%]="m.workloadPct > 100 ? 100 : m.workloadPct"></i></div>
+    </div>
+  }
+</div>

@@ -1,0 +1,39 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Issues</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'issues.edit'" type="button" class="btn" (click)="openNew()"><span>+</span> Report issue</button>
+    </span>
+  </div>
+</div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Issues and bugs</h3>
+  <div class="tw">
+    <table>
+      <tr><th>ID</th><th>Issue</th><th>Project</th><th>Severity</th><th>Status</th><th>Owner</th><th>Reported</th></tr>
+      @for (i of issues; track i.id) {
+        <tr>
+          <td>{{ i.code }}</td>
+          <td><b>{{ i.title }}</b></td>
+          <td>{{ i.projectName }}</td>
+          <td><app-badge [text]="i.severity" /></td>
+          <td>
+            <select class="in" [ngModel]="i.status" (ngModelChange)="changeStatus(i.id, $event)">
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </td>
+          <td><i class="av">{{ i.ownerName[0] }}</i>{{ i.ownerName }}</td>
+          <td>{{ i.reportedDate | date:'d MMM' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="mut">No matching results.</td></tr>
+      }
+    </table>
+  </div>
+</div>
+
+<app-form-modal [open]="modalOpen" title="Report an issue" okLabel="Report issue" [fields]="modalFields" [error]="modalError"
+  (close)="modalOpen = false" (save)="createIssue($event)" />

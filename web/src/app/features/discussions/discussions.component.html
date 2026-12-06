@@ -1,0 +1,26 @@
+<div class="ph">
+  <div><p>Manage and track your projects</p><h1>Discussions</h1></div>
+  <div class="ph-r">
+    <span class="ph-a">
+      <button *hasPermission="'discussions.edit'" type="button" class="btn" (click)="openComment()"><span>+</span> Add comment</button>
+    </span>
+  </div>
+</div>
+<app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+<div class="card">
+  <h3>Team discussion</h3>
+  <div>
+    @for (c of comments; track c.id) {
+      <div style="margin-bottom:16px">
+        <i class="av">{{ c.authorName[0] }}</i><b>{{ c.authorName }}</b>
+        <small class="mut" style="margin-left:8px">{{ c.createdAt | date:'short' }}</small>
+        <p style="margin:6px 0 0 36px">{{ c.body }}</p>
+      </div>
+    } @empty {
+      <p class="mut">No comments yet.</p>
+    }
+  </div>
+</div>
+
+<app-form-modal [open]="modalOpen" title="Add comment" okLabel="Post comment" [fields]="modalFields" [error]="modalError"
+  (close)="modalOpen = false" (save)="post($event)" />
