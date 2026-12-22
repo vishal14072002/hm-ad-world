@@ -3,6 +3,7 @@
     <i>&#10095;</i>
   </button>
   @for (item of items; track item.route) {
+    @if (item.route !== '/budget' || auth.isAdmin) {
     <a
       *hasPermission="item.permission"
       [routerLink]="item.route"
@@ -13,5 +14,6 @@
     >
       <span>{{ item.icon }}</span>{{ item.label }}
     </a>
+    }
   }
 </nav>

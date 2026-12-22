@@ -1,6 +1,7 @@
 -- hm ad World: PostgreSQL Schema
 CREATE TYPE permission_scope AS ENUM ('none', 'own', 'team', 'all');
-CREATE TYPE project_status AS ENUM ('Planning', 'Active', 'On Hold', 'At Risk', 'Completed');
+CREATE TYPE client_type AS ENUM ('OneTime', 'Retainer');
+CREATE TYPE project_service AS ENUM ('Video', 'Branding', 'Website');
 CREATE TYPE task_priority AS ENUM ('High', 'Medium', 'Low');
 CREATE TYPE task_status AS ENUM ('To Do', 'In Progress', 'Review', 'Done');
 CREATE TYPE milestone_status AS ENUM ('Upcoming', 'At Risk', 'Reached');
@@ -59,7 +60,9 @@ CREATE TABLE projects (
   id SERIAL PRIMARY KEY,
   name VARCHAR(160) NOT NULL,
   owner_id INT NOT NULL REFERENCES users(id),
-  status project_status NOT NULL DEFAULT 'Planning',
+  client_type client_type NOT NULL DEFAULT 'OneTime',
+  service project_service NOT NULL DEFAULT 'Website',
+  status VARCHAR(60) NOT NULL DEFAULT 'Planning',
   progress INT NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
   start_date DATE NOT NULL,
   due_date DATE NOT NULL,

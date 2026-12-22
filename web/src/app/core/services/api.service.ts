@@ -9,6 +9,7 @@ import {
   MilestoneItem,
   OrgNode,
   Project,
+  ProjectMemberRow,
   TaskItem,
   TimesheetRow,
   UserRow,
@@ -38,6 +39,15 @@ export class ApiService {
   }
   updateProject(id: number, payload: any) {
     return this.http.patch<Project>(`/api/projects/${id}`, payload);
+  }
+  getProjectMembers(projectId: number) {
+    return this.http.get<ProjectMemberRow[]>(`/api/projects/${projectId}/members`);
+  }
+  addProjectMember(projectId: number, userId: number, roleInProject: string) {
+    return this.http.post<ProjectMemberRow>(`/api/projects/${projectId}/members`, { userId, roleInProject });
+  }
+  removeProjectMember(projectId: number, userId: number) {
+    return this.http.delete<{ ok: boolean }>(`/api/projects/${projectId}/members/${userId}`);
   }
 
   getTasks(filters: Record<string, string | undefined> = {}) {

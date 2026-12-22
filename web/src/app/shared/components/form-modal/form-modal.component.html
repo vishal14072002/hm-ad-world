@@ -10,17 +10,17 @@
           <label [class.full]="f.full">
             {{ f.label }}{{ f.required ? ' *' : '' }}
             @if (f.type === 'select') {
-              <select class="in" [(ngModel)]="form[f.key]" [name]="f.key">
+              <select class="in" [ngModel]="form[f.key]" (ngModelChange)="onValueChange(f.key, $event)" [name]="f.key">
                 @for (o of f.options || []; track o.value) {
                   <option [value]="o.value">{{ o.label }}</option>
                 }
               </select>
             } @else if (f.type === 'textarea') {
-              <textarea class="in" rows="4" [placeholder]="f.placeholder || ''" [(ngModel)]="form[f.key]" [name]="f.key"></textarea>
+              <textarea class="in" rows="4" [placeholder]="f.placeholder || ''" [ngModel]="form[f.key]" (ngModelChange)="onValueChange(f.key, $event)" [name]="f.key"></textarea>
             } @else if (f.type === 'file') {
               <input class="in" type="file" [multiple]="!!f.multiple" (change)="onFileChange(f.key, $event)">
             } @else {
-              <input class="in" [type]="f.type || 'text'" [placeholder]="f.placeholder || ''" [min]="f.min ?? null" [(ngModel)]="form[f.key]" [name]="f.key">
+              <input class="in" [type]="f.type || 'text'" [placeholder]="f.placeholder || ''" [attr.min]="f.min ?? null" [ngModel]="form[f.key]" (ngModelChange)="onValueChange(f.key, $event)" [name]="f.key">
             }
           </label>
         }

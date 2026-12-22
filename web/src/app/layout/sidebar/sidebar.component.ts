@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, inject, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
+import { AuthService } from '../../core/services/auth.service';
 
 export interface NavItem {
   route: string;
@@ -38,6 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
   styleUrl: './sidebar.component.css',
 })
 export class SidebarComponent {
+  auth = inject(AuthService);
   @Input() expanded = false;
   @Input() mobileOpen = false;
   @Output() toggleSidebar = new EventEmitter<void>();

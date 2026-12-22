@@ -33,6 +33,7 @@
     extraActionLabel="Go to Projects"
     [fields]="projectFields"
     [error]="projectModalError"
+    (fieldChange)="onProjectModalFieldChange($event)"
     (close)="projectModalOpen = false"
     (extraAction)="goToProjectsFromModal()"
     (save)="saveNewProject($event)"

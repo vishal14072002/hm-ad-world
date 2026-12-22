@@ -1,9 +1,16 @@
-import { Body, Controller, Get, Injectable, Module, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Injectable, Module, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { IsInt, IsString, Min } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { PermissionsGuard } from '../../rbac/permissions.guard';
 import { RequirePermission } from '../../rbac/require-permission.decorator';
+
+function assertAdmin(req: any) {
+  const role = String(req.user?.roleName || '').toLowerCase();
+  if (role !== 'ceo' && role !== 'admin') {
+    throw new ForbiddenException('Only Admin can access or modify budgets.');
+  }
+}
 
 class SetBudgetDto {
   @IsInt() @Min(1) amountRupees: number;
@@ -34,10 +41,11 @@ export class BudgetService {
   }
 
   async setBudget(projectId: number, amountRupees: number) {
-    return this.prisma.project.update({
+    const p = await this.prisma.project.update({
       where: { id: projectId },
       data: { budgetPaise: BigInt(amountRupees) * BigInt(100) },
     });
+    return { projectId: p.id, projectName: p.name, budgetRupees: Number(p.budgetPaise / BigInt(100)) };
   }
 
   async addExpense(req: any, projectId: number, dto: AddExpenseDto) {
@@ -59,7 +67,7 @@ export class BudgetService {
         entityId: exp.id,
       },
     });
-    return exp;
+    return { id: exp.id, projectId: exp.projectId, note: exp.note, amountRupees: Number(exp.amountPaise / BigInt(100)) };
   }
 }
 
@@ -70,19 +78,22 @@ export class BudgetController {
 
   @Get()
   @RequirePermission('budget.view')
-  list(@Query('projectId') projectId?: string) {
+  list(@Req() req: any, @Query('projectId') projectId?: string) {
+    assertAdmin(req);
     return this.budget.list(projectId ? Number(projectId) : undefined);
   }
 
   @Put(':projectId')
   @RequirePermission('budget.edit')
-  setBudget(@Param('projectId', ParseIntPipe) projectId: number, @Body() dto: SetBudgetDto) {
+  setBudget(@Req() req: any, @Param('projectId', ParseIntPipe) projectId: number, @Body() dto: SetBudgetDto) {
+    assertAdmin(req);
     return this.budget.setBudget(projectId, dto.amountRupees);
   }
 
   @Post(':projectId/expenses')
   @RequirePermission('budget.edit')
   addExpense(@Req() req: any, @Param('projectId', ParseIntPipe) projectId: number, @Body() dto: AddExpenseDto) {
+    assertAdmin(req);
     return this.budget.addExpense(req, projectId, dto);
   }
 }

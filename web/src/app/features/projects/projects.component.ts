@@ -1,32 +1,65 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
-import { Project, UserRow } from '../../core/models/types';
+import { AuthService } from '../../core/services/auth.service';
+import { Project, ProjectMemberRow, UserRow } from '../../core/models/types';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { FilterBarComponent, FilterDef } from '../../shared/components/filter-bar/filter-bar.component';
 import { FormModalComponent, ModalField } from '../../shared/components/form-modal/form-modal.component';
 import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
+import {
+  ALL_PROJECT_STATUSES,
+  CLIENT_TYPE_OPTIONS,
+  PROJECT_MEMBER_ROLES,
+  PROJECT_SERVICE_OPTIONS,
+  formatClientType,
+  getStatusesForService,
+  todayLocalDate,
+} from '../../core/constants/project-options';
 
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [CommonModule, BadgeComponent, FilterBarComponent, FormModalComponent, HasPermissionDirective],
+  imports: [CommonModule, FormsModule, BadgeComponent, FilterBarComponent, FormModalComponent, HasPermissionDirective],
   templateUrl: './projects.component.html',
   styleUrl: './projects.component.css',
 })
 export class ProjectsComponent implements OnInit {
   private api = inject(ApiService);
+  auth = inject(AuthService);
+
   projects: Project[] = [];
   users: UserRow[] = [];
   filters: Record<string, string> = {};
+
   modalOpen = false;
   editingProject: Project | null = null;
+  selectedService = 'Website';
+  selectedStartDate = todayLocalDate();
   modalError = '';
+
+  // Project members modal state
+  membersModalProject: Project | null = null;
+  projectMembers: ProjectMemberRow[] = [];
+  memberRoles = PROJECT_MEMBER_ROLES;
+  addMemberUserId: number | '' = '';
+  addMemberRole = 'Contributor';
+  memberError = '';
+
+  readonly clientTypeLabel = formatClientType;
+
+  get availableUsersToAdd(): UserRow[] {
+    const existingIds = new Set(this.projectMembers.map((m) => m.userId));
+    return this.users.filter((u) => !existingIds.has(u.id));
+  }
 
   get filterDefs(): FilterDef[] {
     return [
       { key: 'q', label: 'Search projects', type: 'search' },
-      { key: 'status', label: 'All statuses', type: 'select', options: ['Planning', 'Active', 'OnHold', 'AtRisk', 'Completed'].map((v) => ({ label: v === 'OnHold' ? 'On Hold' : v === 'AtRisk' ? 'At Risk' : v, value: v })) },
+      { key: 'clientType', label: 'All client types', type: 'select', options: CLIENT_TYPE_OPTIONS },
+      { key: 'service', label: 'All services', type: 'select', options: PROJECT_SERVICE_OPTIONS },
+      { key: 'status', label: 'All statuses', type: 'select', options: ALL_PROJECT_STATUSES.map((v) => ({ label: v, value: v })) },
       { key: 'ownerId', label: 'All owners', type: 'select', options: this.users.map((u) => ({ label: u.name, value: u.id })) },
       { key: 'from', label: 'From', type: 'date' },
       { key: 'to', label: 'To', type: 'date' },
@@ -35,15 +68,50 @@ export class ProjectsComponent implements OnInit {
 
   get modalFields(): ModalField[] {
     const p = this.editingProject;
-    const statusVal = p ? (p.status === 'On Hold' ? 'OnHold' : p.status === 'At Risk' ? 'AtRisk' : p.status) : 'Planning';
-    return [
+    const today = todayLocalDate();
+    const statusOptions = getStatusesForService(this.selectedService);
+    const defaultStatus = p && statusOptions.some((o) => o.value === p.status)
+      ? p.status
+      : statusOptions[0]?.value || 'Planning';
+
+    const fields: ModalField[] = [
       { key: 'name', label: 'Project name', placeholder: 'e.g. Website Revamp', defaultValue: p?.name || '', full: true, required: true },
       { key: 'ownerId', label: 'Owner', type: 'select', defaultValue: p?.ownerId ?? this.users[0]?.id, options: this.users.map((u) => ({ label: u.name, value: u.id })) },
-      { key: 'status', label: 'Status', type: 'select', defaultValue: statusVal, options: ['Planning', 'Active', 'OnHold', 'AtRisk', 'Completed'].map((v) => ({ label: v === 'OnHold' ? 'On Hold' : v === 'AtRisk' ? 'At Risk' : v, value: v })) },
-      { key: 'startDate', label: 'Start date', type: 'date', defaultValue: p?.startDate || '2026-12-06', required: true },
-      { key: 'dueDate', label: 'Due date', type: 'date', defaultValue: p?.dueDate || '', required: true },
-      { key: 'budgetRupees', label: 'Budget (₹)', type: 'number', min: 1, placeholder: 'e.g. 250000', defaultValue: p?.budgetRupees || '', full: true, required: true },
+      { key: 'clientType', label: 'Client type', type: 'select', defaultValue: p?.clientType || 'OneTime', options: CLIENT_TYPE_OPTIONS },
+      { key: 'service', label: 'Service', type: 'select', defaultValue: this.selectedService, options: PROJECT_SERVICE_OPTIONS },
+      { key: 'status', label: 'Status', type: 'select', defaultValue: defaultStatus, options: statusOptions },
+      {
+        key: 'startDate',
+        label: 'Start date',
+        type: 'date',
+        defaultValue: p?.startDate || today,
+        min: p ? undefined : today,
+        required: true,
+      },
+      {
+        key: 'dueDate',
+        label: 'Due date',
+        type: 'date',
+        defaultValue: p?.dueDate || '',
+        min: this.selectedStartDate || today,
+        required: true,
+      },
     ];
+
+    if (this.auth.isAdmin) {
+      fields.push({
+        key: 'budgetRupees',
+        label: 'Budget (₹) — Admin only',
+        type: 'number',
+        min: 0,
+        placeholder: 'e.g. 250000',
+        defaultValue: p?.budgetRupees ?? '',
+        full: true,
+        required: true,
+      });
+    }
+
+    return fields;
   }
 
   ngOnInit() {
@@ -60,23 +128,112 @@ export class ProjectsComponent implements OnInit {
     this.load();
   }
 
-  openNew() { this.editingProject = null; this.modalError = ''; this.modalOpen = true; }
-  openEdit(p: Project) { this.editingProject = p; this.modalError = ''; this.modalOpen = true; }
+  openNew() {
+    this.editingProject = null;
+    this.selectedService = 'Website';
+    this.selectedStartDate = todayLocalDate();
+    this.modalError = '';
+    this.modalOpen = true;
+  }
+
+  openEdit(p: Project) {
+    this.editingProject = p;
+    this.selectedService = p.service || 'Website';
+    this.selectedStartDate = p.startDate || todayLocalDate();
+    this.modalError = '';
+    this.modalOpen = true;
+  }
+
+  onModalFieldChange(ev: { key: string; value: any }) {
+    if (ev.key === 'service') {
+      this.selectedService = ev.value;
+    } else if (ev.key === 'startDate') {
+      this.selectedStartDate = ev.value;
+    }
+  }
 
   saveProject(v: Record<string, any>) {
-    if (!v['name']) { this.modalError = 'Enter a project name.'; return; }
+    const today = todayLocalDate();
+    if (!v['name']?.trim()) { this.modalError = 'Enter a project name.'; return; }
     if (!v['startDate'] || !v['dueDate']) { this.modalError = 'Choose both dates.'; return; }
+    if (!this.editingProject && v['startDate'] < today) {
+      this.modalError = `Start date must be today (${today}) or later.`;
+      return;
+    }
     if (v['dueDate'] < v['startDate']) { this.modalError = 'Due date must be on or after start date.'; return; }
-    const bud = Number(v['budgetRupees']);
-    if (!(bud > 0)) { this.modalError = 'Enter a budget greater than 0.'; return; }
+
+    const payload: any = {
+      name: v['name'].trim(),
+      ownerId: Number(v['ownerId']),
+      clientType: v['clientType'] || 'OneTime',
+      service: v['service'] || 'Website',
+      status: v['status'],
+      startDate: v['startDate'],
+      dueDate: v['dueDate'],
+    };
+
+    if (this.auth.isAdmin) {
+      const bud = Number(v['budgetRupees']);
+      if (!(bud > 0)) { this.modalError = 'Enter a budget greater than 0.'; return; }
+      payload.budgetRupees = bud;
+    }
 
     const req = this.editingProject
-      ? this.api.updateProject(this.editingProject.id, { ...v, budgetRupees: bud })
-      : this.api.createProject({ ...v, budgetRupees: bud });
+      ? this.api.updateProject(this.editingProject.id, payload)
+      : this.api.createProject(payload);
 
     req.subscribe({
       next: () => { this.modalOpen = false; this.load(); },
       error: (e) => { this.modalError = e?.error?.message || 'Could not save project.'; },
+    });
+  }
+
+  openMembersModal(p: Project) {
+    this.membersModalProject = p;
+    this.memberError = '';
+    this.addMemberRole = 'Contributor';
+    this.api.getProjectMembers(p.id).subscribe({
+      next: (members) => {
+        this.projectMembers = members;
+        this.addMemberUserId = this.availableUsersToAdd[0]?.id ?? '';
+      },
+      error: () => { this.memberError = 'Could not load project members.'; },
+    });
+  }
+
+  closeMembersModal() {
+    this.membersModalProject = null;
+    this.projectMembers = [];
+    this.memberError = '';
+  }
+
+  addMember() {
+    if (!this.membersModalProject || !this.addMemberUserId) {
+      this.memberError = 'Select a user to add.';
+      return;
+    }
+    this.memberError = '';
+    this.api.addProjectMember(this.membersModalProject.id, Number(this.addMemberUserId), this.addMemberRole).subscribe({
+      next: () => {
+        this.api.getProjectMembers(this.membersModalProject!.id).subscribe((members) => {
+          this.projectMembers = members;
+          this.addMemberUserId = this.availableUsersToAdd[0]?.id ?? '';
+        });
+        this.load();
+      },
+      error: (e) => { this.memberError = e?.error?.message || 'Could not add member.'; },
+    });
+  }
+
+  removeMember(userId: number) {
+    if (!this.membersModalProject) return;
+    this.api.removeProjectMember(this.membersModalProject.id, userId).subscribe({
+      next: () => {
+        this.projectMembers = this.projectMembers.filter((m) => m.userId !== userId);
+        this.addMemberUserId = this.availableUsersToAdd[0]?.id ?? '';
+        this.load();
+      },
+      error: (e) => { this.memberError = e?.error?.message || 'Could not remove member.'; },
     });
   }
 }

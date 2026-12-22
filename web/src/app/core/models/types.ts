@@ -10,16 +10,27 @@ export interface AuthUser {
   permissions: Record<string, PermissionScope>;
 }
 
+export interface ProjectMemberRow {
+  userId: number;
+  name: string;
+  email: string;
+  jobTitle: string;
+  roleInProject: string;
+}
+
 export interface Project {
   id: number;
   name: string;
   ownerId: number;
   ownerName: string;
+  clientType: 'OneTime' | 'Retainer';
+  service: 'Video' | 'Branding' | 'Website';
   status: string;
   progress: number;
   startDate: string;
   dueDate: string;
-  budgetRupees: number;
+  budgetRupees?: number;
+  members?: ProjectMemberRow[];
 }
 
 export interface TaskItem {

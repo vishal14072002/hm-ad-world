@@ -14,12 +14,15 @@ enum PermissionScope {
   all
 }
 
-enum ProjectStatus {
-  Planning
-  Active
-  OnHold
-  AtRisk
-  Completed
+enum ClientType {
+  OneTime
+  Retainer
+}
+
+enum ProjectService {
+  Video
+  Branding
+  Website
 }
 
 enum TaskPriority {
@@ -137,7 +140,9 @@ model Project {
   name        String
   ownerId     Int              @map("owner_id")
   owner       User                @relation("ProjectOwner", fields: [ownerId], references: [id])
-  status      ProjectStatus       @default(Planning)
+  clientType  ClientType          @default(OneTime) @map("client_type")
+  service     ProjectService      @default(Website)
+  status      String              @default("Planning")
   progress    Int                 @default(0)
   startDate   DateTime            @map("start_date") @db.Date
   dueDate     DateTime            @map("due_date") @db.Date

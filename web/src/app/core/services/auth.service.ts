@@ -22,6 +22,11 @@ export class AuthService {
     return localStorage.getItem(this.accessKey);
   }
 
+  get isAdmin(): boolean {
+    const role = (this.currentUser?.role || '').toLowerCase();
+    return role === 'ceo' || role === 'admin';
+  }
+
   hasPermission(permission: string): boolean {
     const u = this.currentUser;
     if (!u) return false;

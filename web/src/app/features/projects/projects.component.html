@@ -13,26 +13,60 @@
   <h3>All projects</h3>
   <div class="tw">
     <table>
-      <tr><th>Project</th><th>Owner</th><th>Status</th><th>Progress</th><th>Start</th><th>Due</th><th></th></tr>
+      <tr>
+        <th>Project</th>
+        <th>Client Type</th>
+        <th>Service</th>
+        <th>Owner</th>
+        <th>Members</th>
+        <th>Status</th>
+        <th>Progress</th>
+        @if (auth.isAdmin) {
+          <th>Budget</th>
+        }
+        <th>Start</th>
+        <th>Due</th>
+        <th></th>
+      </tr>
       @for (p of projects; track p.id) {
         <tr>
           <td><b>{{ p.name }}</b></td>
+          <td><app-badge [text]="clientTypeLabel(p.clientType)" /></td>
+          <td>{{ p.service }}</td>
           <td><i class="av">{{ p.ownerName[0] }}</i>{{ p.ownerName }}</td>
+          <td>
+            <div class="mem-cell">
+              @if (p.members?.length) {
+                @for (m of p.members!.slice(0, 3); track m.userId) {
+                  <i class="av mem-av" [title]="m.name + ' (' + m.roleInProject + ')'">{{ m.name[0] }}</i>
+                }
+                @if (p.members!.length > 3) {
+                  <small class="mut">+{{ p.members!.length - 3 }}</small>
+                }
+              } @else {
+                <small class="mut">0</small>
+              }
+            </div>
+          </td>
           <td><app-badge [text]="p.status" /></td>
           <td>
-            <div style="min-width:110px">
+            <div style="min-width:100px">
               <small class="mut">{{ p.progress }}%</small>
               <div class="bar"><i [style.width.%]="p.progress"></i></div>
             </div>
           </td>
-          <td>{{ p.startDate | date:'d MMM' }}</td>
-          <td>{{ p.dueDate | date:'d MMM' }}</td>
-          <td>
-            <button *hasPermission="'projects.edit'" type="button" class="chip" (click)="openEdit(p)">Edit</button>
+          @if (auth.isAdmin) {
+            <td style="white-space:nowrap">₹{{ (p.budgetRupees || 0) | number:'1.0-0':'en-IN' }}</td>
+          }
+          <td style="white-space:nowrap">{{ p.startDate | date:'d MMM' }}</td>
+          <td style="white-space:nowrap">{{ p.dueDate | date:'d MMM' }}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="chip" (click)="openMembersModal(p)">Members ({{ p.members?.length || 0 }})</button>
+            <button *hasPermission="'projects.edit'" type="button" class="chip" style="margin-left:4px" (click)="openEdit(p)">Edit</button>
           </td>
         </tr>
       } @empty {
-        <tr><td colspan="7" class="mut">No matching results.</td></tr>
+        <tr><td [attr.colspan]="auth.isAdmin ? 11 : 10" class="mut">No matching results.</td></tr>
       }
     </table>
   </div>
@@ -44,6 +78,56 @@
   [okLabel]="editingProject ? 'Save project' : 'Add project'"
   [fields]="modalFields"
   [error]="modalError"
+  (fieldChange)="onModalFieldChange($event)"
   (close)="modalOpen = false"
   (save)="saveProject($event)"
 />
+
+@if (membersModalProject) {
+  <div class="mdl" (mousedown)="$event.target === $event.currentTarget && closeMembersModal()">
+    <div class="mdl-card" role="dialog" aria-modal="true">
+      <div class="mdl-h">
+        <h2>Members — {{ membersModalProject.name }}</h2>
+        <button type="button" class="ib" (click)="closeMembersModal()" aria-label="Close">✕</button>
+      </div>
+
+      <div *hasPermission="'projects.edit'" class="mem-add">
+        <select class="in" [(ngModel)]="addMemberUserId">
+          <option value="">Select user…</option>
+          @for (u of availableUsersToAdd; track u.id) {
+            <option [value]="u.id">{{ u.name }} ({{ u.jobTitle }})</option>
+          }
+        </select>
+        <select class="in" [(ngModel)]="addMemberRole">
+          @for (r of memberRoles; track r) {
+            <option [value]="r">{{ r }}</option>
+          }
+        </select>
+        <button type="button" class="btn" (click)="addMember()">Add</button>
+      </div>
+
+      @if (memberError) {
+        <p class="mdl-err" role="alert">{{ memberError }}</p>
+      }
+
+      <div class="mem-list">
+        @for (m of projectMembers; track m.userId) {
+          <div class="mem-row">
+            <div>
+              <i class="av">{{ m.name[0] }}</i>
+              <b>{{ m.name }}</b>
+              <small class="mut" style="margin-left:6px">{{ m.roleInProject }}</small>
+            </div>
+            <button *hasPermission="'projects.edit'" type="button" class="chip" (click)="removeMember(m.userId)">Remove</button>
+          </div>
+        } @empty {
+          <p class="mut" style="padding:10px 0">No members added to this project yet.</p>
+        }
+      </div>
+
+      <div class="mdl-f">
+        <button type="button" class="btn ghost" (click)="closeMembersModal()">Close</button>
+      </div>
+    </div>
+  </div>
+}

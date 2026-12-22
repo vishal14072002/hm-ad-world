@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ALL_PROJECT_STATUSES } from '../../core/constants/project-options';
 import { ApiService } from '../../core/services/api.service';
 import { Project, UserRow } from '../../core/models/types';
 import { FilterBarComponent, FilterDef } from '../../shared/components/filter-bar/filter-bar.component';
@@ -22,7 +23,7 @@ export class TimelineComponent implements OnInit {
   get filterDefs(): FilterDef[] {
     return [
       { key: 'q', label: 'Search projects', type: 'search' },
-      { key: 'status', label: 'All statuses', type: 'select', options: ['Planning', 'Active', 'OnHold', 'AtRisk', 'Completed'].map((v) => ({ label: v, value: v })) },
+      { key: 'status', label: 'All statuses', type: 'select', options: ALL_PROJECT_STATUSES.map((v) => ({ label: v, value: v })) },
       { key: 'ownerId', label: 'All owners', type: 'select', options: this.users.map((u) => ({ label: u.name, value: u.id })) },
     ];
   }

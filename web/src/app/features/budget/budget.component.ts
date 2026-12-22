@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BudgetRow, Project } from '../../core/models/types';
 import { FilterBarComponent, FilterDef } from '../../shared/components/filter-bar/filter-bar.component';
 import { FormModalComponent, ModalField } from '../../shared/components/form-modal/form-modal.component';
@@ -15,6 +16,8 @@ import { HasPermissionDirective } from '../../core/directives/has-permission.dir
 })
 export class BudgetComponent implements OnInit {
   private api = inject(ApiService);
+  auth = inject(AuthService);
+
   rows: BudgetRow[] = [];
   projects: Project[] = [];
   filters: Record<string, string> = {};
@@ -41,10 +44,14 @@ export class BudgetComponent implements OnInit {
   }
 
   ngOnInit() {
+    if (!this.auth.isAdmin) return;
     this.api.getProjects().subscribe((r) => (this.projects = r.items));
     this.load();
   }
-  load() { this.api.getBudgets(this.filters['projectId']).subscribe((b) => (this.rows = b)); }
+  load() {
+    if (!this.auth.isAdmin) return;
+    this.api.getBudgets(this.filters['projectId']).subscribe((b) => (this.rows = b));
+  }
   onFilter(f: Record<string, string>) { this.filters = f; this.load(); }
   openModal(mode: 'budget' | 'expense') { this.modalError = ''; this.modalMode = mode; }
 

@@ -11,7 +11,7 @@ export interface ModalField {
   defaultValue?: any;
   full?: boolean;
   required?: boolean;
-  min?: number;
+  min?: number | string;
   multiple?: boolean;
 }
 
@@ -32,6 +32,7 @@ export class FormModalComponent implements OnChanges {
   @Output() close = new EventEmitter<void>();
   @Output() save = new EventEmitter<Record<string, any>>();
   @Output() extraAction = new EventEmitter<void>();
+  @Output() fieldChange = new EventEmitter<{ key: string; value: any; form: Record<string, any> }>();
 
   form: Record<string, any> = {};
 
@@ -41,7 +42,28 @@ export class FormModalComponent implements OnChanges {
       for (const f of this.fields) {
         this.form[f.key] = f.defaultValue ?? (f.type === 'select' && f.options?.length ? f.options[0].value : '');
       }
+      return;
     }
+
+    // Keep dependent selects (e.g. Status when Service changes) valid when field options update while open
+    if (this.open && changes['fields'] && !changes['open']) {
+      for (const f of this.fields) {
+        if (f.type === 'select' && f.options?.length) {
+          const cur = this.form[f.key];
+          const valid = f.options.some((o) => String(o.value) === String(cur));
+          if (!valid) {
+            this.form[f.key] = f.defaultValue && f.options.some((o) => String(o.value) === String(f.defaultValue))
+              ? f.defaultValue
+              : f.options[0].value;
+          }
+        }
+      }
+    }
+  }
+
+  onValueChange(key: string, value: any) {
+    this.form[key] = value;
+    this.fieldChange.emit({ key, value, form: { ...this.form } });
   }
 
   onFileChange(key: string, ev: Event) {

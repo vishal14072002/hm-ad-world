@@ -9,6 +9,12 @@ import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { TopbarComponent } from './layout/topbar/topbar.component';
 import { FormModalComponent, ModalField } from './shared/components/form-modal/form-modal.component';
 import { UserRow } from './core/models/types';
+import {
+  CLIENT_TYPE_OPTIONS,
+  PROJECT_SERVICE_OPTIONS,
+  getStatusesForService,
+  todayLocalDate,
+} from './core/constants/project-options';
 
 @Component({
   selector: 'app-root',
@@ -31,20 +37,29 @@ export class AppComponent implements OnInit {
 
   projectModalOpen = false;
   projectModalError = '';
+  selectedService = 'Website';
+  selectedStartDate = todayLocalDate();
   users: UserRow[] = [];
 
   profileModalOpen = false;
   profileModalError = '';
 
   get projectFields(): ModalField[] {
-    return [
+    const today = todayLocalDate();
+    const statusOptions = getStatusesForService(this.selectedService);
+    const fields: ModalField[] = [
       { key: 'name', label: 'Project name', placeholder: 'e.g. Website Revamp', full: true, required: true },
       { key: 'ownerId', label: 'Owner', type: 'select', options: this.users.map((u) => ({ label: u.name, value: u.id })) },
-      { key: 'status', label: 'Status', type: 'select', options: ['Planning', 'Active', 'OnHold'].map((v) => ({ label: v, value: v })) },
-      { key: 'startDate', label: 'Start date', type: 'date', defaultValue: '2026-12-06', required: true },
-      { key: 'dueDate', label: 'Due date', type: 'date', required: true },
-      { key: 'budgetRupees', label: 'Budget (₹)', type: 'number', min: 1, placeholder: 'e.g. 250000', full: true, required: true },
+      { key: 'clientType', label: 'Client type', type: 'select', defaultValue: 'OneTime', options: CLIENT_TYPE_OPTIONS },
+      { key: 'service', label: 'Service', type: 'select', defaultValue: this.selectedService, options: PROJECT_SERVICE_OPTIONS },
+      { key: 'status', label: 'Status', type: 'select', defaultValue: statusOptions[0]?.value || 'Planning', options: statusOptions },
+      { key: 'startDate', label: 'Start date', type: 'date', defaultValue: today, min: today, required: true },
+      { key: 'dueDate', label: 'Due date', type: 'date', min: this.selectedStartDate || today, required: true },
     ];
+    if (this.auth.isAdmin) {
+      fields.push({ key: 'budgetRupees', label: 'Budget (₹) — Admin only', type: 'number', min: 1, placeholder: 'e.g. 250000', full: true, required: true });
+    }
+    return fields;
   }
 
   get profileFields(): ModalField[] {
@@ -71,6 +86,8 @@ export class AppComponent implements OnInit {
 
   openNewProjectModal() {
     this.projectModalError = '';
+    this.selectedService = 'Website';
+    this.selectedStartDate = todayLocalDate();
     if (this.auth.hasPermission('team.view')) {
       this.api.getUsers().subscribe({
         next: (u) => { this.users = u; this.projectModalOpen = true; },
@@ -83,14 +100,38 @@ export class AppComponent implements OnInit {
     }
   }
 
-  saveNewProject(v: Record<string, any>) {
-    if (!v['name']) { this.projectModalError = 'Enter a project name.'; return; }
-    if (!v['startDate'] || !v['dueDate']) { this.projectModalError = 'Choose both dates.'; return; }
-    if (v['dueDate'] < v['startDate']) { this.projectModalError = 'Due date must be on or after start date.'; return; }
-    const bud = Number(v['budgetRupees']);
-    if (!(bud > 0)) { this.projectModalError = 'Enter a budget greater than 0.'; return; }
+  onProjectModalFieldChange(ev: { key: string; value: any }) {
+    if (ev.key === 'service') {
+      this.selectedService = ev.value;
+    } else if (ev.key === 'startDate') {
+      this.selectedStartDate = ev.value;
+    }
+  }
 
-    this.api.createProject({ ...v, budgetRupees: bud }).subscribe({
+  saveNewProject(v: Record<string, any>) {
+    const today = todayLocalDate();
+    if (!v['name']?.trim()) { this.projectModalError = 'Enter a project name.'; return; }
+    if (!v['startDate'] || !v['dueDate']) { this.projectModalError = 'Choose both dates.'; return; }
+    if (v['startDate'] < today) { this.projectModalError = `Start date must be today (${today}) or later.`; return; }
+    if (v['dueDate'] < v['startDate']) { this.projectModalError = 'Due date must be on or after start date.'; return; }
+
+    const payload: any = {
+      name: v['name'].trim(),
+      ownerId: Number(v['ownerId']),
+      clientType: v['clientType'] || 'OneTime',
+      service: v['service'] || 'Website',
+      status: v['status'],
+      startDate: v['startDate'],
+      dueDate: v['dueDate'],
+    };
+
+    if (this.auth.isAdmin) {
+      const bud = Number(v['budgetRupees']);
+      if (!(bud > 0)) { this.projectModalError = 'Enter a budget greater than 0.'; return; }
+      payload.budgetRupees = bud;
+    }
+
+    this.api.createProject(payload).subscribe({
       next: () => {
         this.projectModalOpen = false;
         this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => this.router.navigate(['/projects']));
