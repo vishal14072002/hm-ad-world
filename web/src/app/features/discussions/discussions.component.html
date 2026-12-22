@@ -1,23 +1,36 @@
 <div class="ph">
-  <div><p>Manage and track your projects</p><h1>Discussions</h1></div>
+  <div><p>Discussions for {{ auth.isAdmin ? 'all projects' : 'your assigned projects' }}</p><h1>Discussions</h1></div>
   <div class="ph-r">
     <span class="ph-a">
       <button *hasPermission="'discussions.edit'" type="button" class="btn" (click)="openComment()"><span>+</span> Add comment</button>
     </span>
   </div>
 </div>
+
 <app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+
 <div class="card">
-  <h3>Team discussion</h3>
+  <h3>Project discussions</h3>
   <div>
-    @for (c of comments; track c.id) {
-      <div style="margin-bottom:16px">
-        <i class="av">{{ c.authorName[0] }}</i><b>{{ c.authorName }}</b>
-        <small class="mut" style="margin-left:8px">{{ c.createdAt | date:'short' }}</small>
-        <p style="margin:6px 0 0 36px">{{ c.body }}</p>
-      </div>
-    } @empty {
-      <p class="mut">No comments yet.</p>
+    @if (loading) {
+      @for (s of skeletonRows; track s) {
+        <div style="margin-bottom:16px">
+          <span class="skel sm" style="margin-bottom:8px"></span>
+          <span class="skel lg"></span>
+        </div>
+      }
+    } @else {
+      @for (c of comments; track c.id) {
+        <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(0,0,0,0.06)">
+          <i class="av">{{ c.authorName[0] }}</i>
+          <b>{{ c.authorName }}</b>
+          <span class="b info" style="margin-left:8px">{{ c.projectName || 'General' }}</span>
+          <small class="mut" style="margin-left:8px">{{ c.createdAt | date:'short' }}</small>
+          <p style="margin:6px 0 0 36px">{{ c.body }}</p>
+        </div>
+      } @empty {
+        <p class="mut">No comments yet{{ auth.isAdmin ? '.' : ' for your assigned projects.' }}</p>
+      }
     }
   </div>
 </div>

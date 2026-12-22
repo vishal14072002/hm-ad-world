@@ -8,14 +8,14 @@ import { RequirePermission } from '../../rbac/require-permission.decorator';
 export class ActivityService {
   constructor(private prisma: PrismaService) {}
 
-  async list(q?: string, actorName?: string) {
+  async list(q?: string, actorName?: string, limit?: number) {
     return this.prisma.activityLog.findMany({
       where: {
         ...(q ? { OR: [{ action: { contains: q, mode: 'insensitive' } }, { actorName: { contains: q, mode: 'insensitive' } }] } : {}),
         ...(actorName ? { actorName } : {}),
       },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: Math.min(100, Math.max(1, limit || 100)),
     });
   }
 }
@@ -27,8 +27,8 @@ export class ActivityController {
 
   @Get()
   @RequirePermission('activity.view')
-  list(@Query('q') q?: string, @Query('actor') actor?: string) {
-    return this.activity.list(q, actor);
+  list(@Query('q') q?: string, @Query('actor') actor?: string, @Query('limit') limit?: string) {
+    return this.activity.list(q, actor, limit ? Number(limit) : undefined);
   }
 }
 

@@ -7,6 +7,11 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 export class AuthController {
   constructor(private auth: AuthService) {}
 
+  @Get('ping')
+  ping() {
+    return { ok: true };
+  }
+
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto.email, dto.password);

@@ -129,11 +129,14 @@ export class ApiService {
     return this.http.post('/api/files/upload', fd);
   }
 
-  getComments(q?: string) {
-    return this.http.get<DiscussionComment[]>('/api/discussions', { params: this.toParams({ q }) });
+  getComments(filters: { q?: string; projectId?: string } | string = {}) {
+    const params = typeof filters === 'string' ? { q: filters } : filters;
+    return this.http.get<DiscussionComment[]>('/api/discussions', { params: this.toParams(params) });
   }
-  postComment(body: string, projectId?: number) {
-    return this.http.post<DiscussionComment>('/api/discussions', { body, projectId });
+  postComment(body: string, projectId?: number | null) {
+    const payload: any = { body };
+    if (projectId) payload.projectId = projectId;
+    return this.http.post<DiscussionComment>('/api/discussions', payload);
   }
 
   getReports() {
@@ -142,6 +145,9 @@ export class ApiService {
 
   getActivity(filters: Record<string, string | undefined> = {}) {
     return this.http.get<ActivityLogItem[]>('/api/activity', { params: this.toParams(filters) });
+  }
+  ping() {
+    return this.http.get('/api/auth/ping');
   }
 
   getCalendarEvents() {

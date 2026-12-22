@@ -5,6 +5,8 @@ import { filter } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
 import { ApiService } from './core/services/api.service';
 import { ThemeService } from './core/services/theme.service';
+import { LoadingService } from './core/services/loading.service';
+import { ToastContainerComponent } from './shared/components/toast/toast.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { TopbarComponent } from './layout/topbar/topbar.component';
 import { FormModalComponent, ModalField } from './shared/components/form-modal/form-modal.component';
@@ -19,13 +21,14 @@ import {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, SidebarComponent, TopbarComponent, FormModalComponent],
+  imports: [CommonModule, RouterOutlet, SidebarComponent, TopbarComponent, FormModalComponent, ToastContainerComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit {
   auth = inject(AuthService);
   theme = inject(ThemeService);
+  loadingService = inject(LoadingService);
   private api = inject(ApiService);
   private router = inject(Router);
 

@@ -335,3 +335,37 @@ tr:last-child td { border-bottom: 0; }
   .dg { grid-template-columns: 1fr; grid-template-areas: "t" "p" "i" "m" "v" "k"; }
   .me div { display: none; }
 }
+
+/* Skeleton shimmer loader */
+.skel {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 25%, rgba(0, 0, 0, 0.12) 50%, rgba(0, 0, 0, 0.06) 75%);
+  background-size: 200% 100%;
+  animation: skelShimmer 1.3s ease-in-out infinite;
+}
+
+.skel.sm { height: 11px; width: 60%; }
+.skel.lg { height: 18px; width: 80%; }
+
+@keyframes skelShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.btn-spin {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin360 0.7s linear infinite;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+@keyframes spin360 {
+  to { transform: rotate(360deg); }
+}

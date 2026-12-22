@@ -1,3 +1,6 @@
+@if (loadingService.loading$ | async) {
+  <div class="top-loader" aria-label="Loading"></div>
+}
 @if (isLoginRoute) {
   <router-outlet />
 } @else {
@@ -49,3 +52,5 @@
     (save)="saveProfile($event)"
   />
 }
+
+<app-toast-container />

@@ -107,6 +107,8 @@ export interface FileAssetRow {
 
 export interface DiscussionComment {
   id: number;
+  projectId: number | null;
+  projectName: string;
   authorName: string;
   body: string;
   createdAt: string;

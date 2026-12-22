@@ -14,7 +14,41 @@
   <button *hasPermission="'projects.edit'" type="button" class="cta" (click)="newProject.emit()">
     New Project <i>+</i>
   </button>
-  <a *hasPermission="'activity.view'" class="ib" routerLink="/activity" aria-label="Notifications">🔔<span class="dot">4</span></a>
+
+  <div class="notif-wrap" *hasPermission="'activity.view'" (click)="$event.stopPropagation()">
+    <button type="button" class="ib" (click)="toggleNotif($event)" aria-label="Notifications" [attr.aria-expanded]="notifOpen">
+      🔔
+      @if (unreadCount > 0) {
+        <span class="dot">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+      }
+    </button>
+
+    @if (notifOpen) {
+      <div class="notif-menu" role="menu">
+        <div class="nm-head">
+          <b>Notifications</b>
+          @if (unreadCount > 0) {
+            <button type="button" class="chip" (click)="markAllRead()">Mark read</button>
+          }
+        </div>
+        <div class="nm-list">
+          @for (n of notifications.slice(0, 8); track n.id) {
+            <div class="nm-item">
+              <i class="av nm-av">{{ n.actorName[0] }}</i>
+              <div class="nm-tx">
+                <div><b>{{ n.actorName }}</b> {{ n.action }}</div>
+                <small class="mut">{{ n.createdAt | date:'short' }}</small>
+              </div>
+            </div>
+          } @empty {
+            <p class="mut" style="padding:12px;margin:0">No notifications yet.</p>
+          }
+        </div>
+        <a class="nm-foot" routerLink="/activity" (click)="notifOpen = false">View all activity →</a>
+      </div>
+    }
+  </div>
+
   <button class="ib" type="button" (click)="toggleTheme.emit()" title="Switch theme">◐</button>
 
   @if (user) {

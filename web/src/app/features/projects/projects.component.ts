@@ -32,6 +32,8 @@ export class ProjectsComponent implements OnInit {
   projects: Project[] = [];
   users: UserRow[] = [];
   filters: Record<string, string> = {};
+  loading = true;
+  skeletonRows = [1, 2, 3, 4];
 
   modalOpen = false;
   editingProject: Project | null = null;
@@ -39,12 +41,14 @@ export class ProjectsComponent implements OnInit {
   selectedStartDate = todayLocalDate();
   modalError = '';
 
-  // Project members modal state
+  // Project members modal state (opens instantly from cached p.members)
   membersModalProject: Project | null = null;
   projectMembers: ProjectMemberRow[] = [];
   memberRoles = PROJECT_MEMBER_ROLES;
   addMemberUserId: number | '' = '';
   addMemberRole = 'Contributor';
+  addingMember = false;
+  removingUserId: number | null = null;
   memberError = '';
 
   readonly clientTypeLabel = formatClientType;
@@ -120,7 +124,16 @@ export class ProjectsComponent implements OnInit {
   }
 
   load() {
-    this.api.getProjects(this.filters).subscribe((res) => (this.projects = res.items));
+    this.loading = true;
+    this.api.getProjects(this.filters).subscribe({
+      next: (res) => {
+        this.projects = res.items;
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+      },
+    });
   }
 
   onFilter(f: Record<string, string>) {
@@ -190,15 +203,23 @@ export class ProjectsComponent implements OnInit {
 
   openMembersModal(p: Project) {
     this.membersModalProject = p;
+    this.projectMembers = [...(p.members || [])];
     this.memberError = '';
     this.addMemberRole = 'Contributor';
-    this.api.getProjectMembers(p.id).subscribe({
-      next: (members) => {
-        this.projectMembers = members;
-        this.addMemberUserId = this.availableUsersToAdd[0]?.id ?? '';
-      },
-      error: () => { this.memberError = 'Could not load project members.'; },
-    });
+    this.addMemberUserId = '';
+    if (!this.users.length) {
+      this.api.getUsers().subscribe((u) => {
+        this.users = u;
+        this.resetNextAvailableMember();
+      });
+    } else {
+      this.resetNextAvailableMember();
+    }
+  }
+
+  private resetNextAvailableMember() {
+    const next = this.availableUsersToAdd[0];
+    this.addMemberUserId = next ? next.id : '';
   }
 
   closeMembersModal() {
@@ -213,27 +234,44 @@ export class ProjectsComponent implements OnInit {
       return;
     }
     this.memberError = '';
-    this.api.addProjectMember(this.membersModalProject.id, Number(this.addMemberUserId), this.addMemberRole).subscribe({
-      next: () => {
-        this.api.getProjectMembers(this.membersModalProject!.id).subscribe((members) => {
-          this.projectMembers = members;
-          this.addMemberUserId = this.availableUsersToAdd[0]?.id ?? '';
-        });
-        this.load();
+    this.addingMember = true;
+    const targetProject = this.membersModalProject;
+
+    this.api.addProjectMember(targetProject.id, Number(this.addMemberUserId), this.addMemberRole).subscribe({
+      next: (added) => {
+        this.addingMember = false;
+        const exists = this.projectMembers.findIndex((m) => m.userId === added.userId);
+        if (exists >= 0) {
+          this.projectMembers[exists] = added;
+        } else {
+          this.projectMembers = [...this.projectMembers, added];
+        }
+        targetProject.members = [...this.projectMembers];
+        this.resetNextAvailableMember();
       },
-      error: (e) => { this.memberError = e?.error?.message || 'Could not add member.'; },
+      error: (e) => {
+        this.addingMember = false;
+        this.memberError = e?.error?.message || 'Could not add member.';
+      },
     });
   }
 
   removeMember(userId: number) {
     if (!this.membersModalProject) return;
-    this.api.removeProjectMember(this.membersModalProject.id, userId).subscribe({
+    this.removingUserId = userId;
+    const targetProject = this.membersModalProject;
+
+    this.api.removeProjectMember(targetProject.id, userId).subscribe({
       next: () => {
+        this.removingUserId = null;
         this.projectMembers = this.projectMembers.filter((m) => m.userId !== userId);
-        this.addMemberUserId = this.availableUsersToAdd[0]?.id ?? '';
-        this.load();
+        targetProject.members = [...this.projectMembers];
+        this.resetNextAvailableMember();
       },
-      error: (e) => { this.memberError = e?.error?.message || 'Could not remove member.'; },
+      error: (e) => {
+        this.removingUserId = null;
+        this.memberError = e?.error?.message || 'Could not remove member.';
+      },
     });
   }
 }

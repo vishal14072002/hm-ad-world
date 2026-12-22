@@ -1,8 +1,11 @@
-import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { AuthUser } from '../../core/models/types';
+import { ActivityLogItem, AuthUser } from '../../core/models/types';
+import { ApiService } from '../../core/services/api.service';
 import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
+
+const LAST_SEEN_KEY = 'hmad_last_seen_activity_id';
 
 @Component({
   selector: 'app-topbar',
@@ -11,7 +14,9 @@ import { HasPermissionDirective } from '../../core/directives/has-permission.dir
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
 })
-export class TopbarComponent {
+export class TopbarComponent implements OnInit, OnChanges {
+  private api = inject(ApiService);
+
   @Input() user: AuthUser | null = null;
   @Input() showPeriodPills = false;
   @Input() period = 'month';
@@ -23,15 +28,67 @@ export class TopbarComponent {
   @Output() logout = new EventEmitter<void>();
 
   profileOpen = false;
+  notifOpen = false;
+  notifications: ActivityLogItem[] = [];
+  unreadCount = 0;
+
+  ngOnInit() {
+    this.loadNotifications();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['user'] && this.user) {
+      this.loadNotifications();
+    }
+  }
+
+  loadNotifications() {
+    if (!this.user) return;
+    const perms = this.user.permissions || {};
+    const canSee = this.user.role === 'CEO' || (perms['activity.view'] && perms['activity.view'] !== 'none');
+    if (!canSee) {
+      this.notifications = [];
+      this.unreadCount = 0;
+      return;
+    }
+
+    this.api.getActivity({ limit: '15' }).subscribe({
+      next: (items) => {
+        this.notifications = items || [];
+        const lastSeenId = Number(localStorage.getItem(LAST_SEEN_KEY) || '0');
+        this.unreadCount = this.notifications.filter((n) => n.id > lastSeenId).length;
+      },
+      error: () => {},
+    });
+  }
+
+  toggleNotif(ev: MouseEvent) {
+    ev.stopPropagation();
+    this.profileOpen = false;
+    this.notifOpen = !this.notifOpen;
+    if (this.notifOpen) {
+      this.loadNotifications();
+    }
+  }
+
+  markAllRead() {
+    const maxId = this.notifications.reduce((m, n) => Math.max(m, n.id), 0);
+    if (maxId > 0) {
+      localStorage.setItem(LAST_SEEN_KEY, String(maxId));
+    }
+    this.unreadCount = 0;
+  }
 
   toggleProfile(ev: MouseEvent) {
     ev.stopPropagation();
+    this.notifOpen = false;
     this.profileOpen = !this.profileOpen;
   }
 
   @HostListener('document:click')
-  closeProfile() {
+  closeMenus() {
     this.profileOpen = false;
+    this.notifOpen = false;
   }
 
   onEditProfile() {

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { ApiService } from '../../core/services/api.service';
 
 @Component({
   selector: 'app-login',
@@ -14,6 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
 export class LoginComponent implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
+  private api = inject(ApiService);
 
   mode: 'login' | 'signup' | 'forgot' | 'reset' = 'login';
   name = '';
@@ -27,6 +29,8 @@ export class LoginComponent implements OnInit {
   showPw = false;
   showConfirmPw = false;
   loading = false;
+  slowNotice = false;
+  private slowTimer: any;
   error = '';
   successMsg = '';
 
@@ -34,6 +38,8 @@ export class LoginComponent implements OnInit {
     if (this.router.url.startsWith('/signup')) {
       this.mode = 'signup';
     }
+    // Wake up Render free-tier server silently while user types credentials
+    this.api.ping().subscribe({ error: () => {} });
   }
 
   fillCeo() {
@@ -55,14 +61,21 @@ export class LoginComponent implements OnInit {
       return;
     }
     this.loading = true;
+    this.slowNotice = false;
     this.error = '';
+    clearTimeout(this.slowTimer);
+    this.slowTimer = setTimeout(() => { if (this.loading) this.slowNotice = true; }, 3000);
     this.auth.login(this.email, this.password).subscribe({
       next: () => {
+        clearTimeout(this.slowTimer);
         this.loading = false;
+        this.slowNotice = false;
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
+        clearTimeout(this.slowTimer);
         this.loading = false;
+        this.slowNotice = false;
         this.error = err?.error?.message || 'Invalid email or password.';
       },
     });

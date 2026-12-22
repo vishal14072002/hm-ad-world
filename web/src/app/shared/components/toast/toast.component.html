@@ -1,0 +1,9 @@
+<div class="toast-stack" aria-live="polite" aria-atomic="true">
+  @for (t of (toast.toasts$ | async); track t.id) {
+    <div class="toast" [class.ok]="t.type === 'ok'" [class.bad]="t.type === 'bad'" [class.info]="t.type === 'info'">
+      <span class="toast-ic">{{ t.type === 'ok' ? '✓' : t.type === 'bad' ? '!' : 'i' }}</span>
+      <span class="toast-tx">{{ t.text }}</span>
+      <button type="button" class="toast-x" (click)="toast.dismiss(t.id)" aria-label="Dismiss">×</button>
+    </div>
+  }
+</div>

@@ -20,7 +20,12 @@
         </span>
       </label>
       <p class="lgn-err" role="alert">{{ error }}</p>
-      <button class="btn" type="submit" [disabled]="loading">{{ loading ? 'Logging in…' : 'Log in' }}</button>
+      <button class="btn" type="submit" [disabled]="loading">
+        @if (loading) { <span class="btn-spin"></span>Logging in… } @else { Log in }
+      </button>
+      @if (slowNotice) {
+        <p class="lgn-note" style="margin:6px 0 0">Waking up server (free tier can take ~30s on first visit)…</p>
+      }
       <div class="lgn-links">
         <button type="button" class="link-btn" (click)="switchMode('forgot')">Forgot password?</button>
         <button type="button" class="link-btn" (click)="switchMode('signup')">Create account (Sign up)</button>

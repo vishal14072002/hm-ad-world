@@ -28,45 +28,65 @@
         <th>Due</th>
         <th></th>
       </tr>
-      @for (p of projects; track p.id) {
-        <tr>
-          <td><b>{{ p.name }}</b></td>
-          <td><app-badge [text]="clientTypeLabel(p.clientType)" /></td>
-          <td>{{ p.service }}</td>
-          <td><i class="av">{{ p.ownerName[0] }}</i>{{ p.ownerName }}</td>
-          <td>
-            <div class="mem-cell">
-              @if (p.members?.length) {
-                @for (m of p.members!.slice(0, 3); track m.userId) {
-                  <i class="av mem-av" [title]="m.name + ' (' + m.roleInProject + ')'">{{ m.name[0] }}</i>
+      @if (loading) {
+        @for (s of skeletonRows; track s) {
+          <tr>
+            <td><span class="skel lg"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel"></span></td>
+            @if (auth.isAdmin) {
+              <td><span class="skel sm"></span></td>
+            }
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+          </tr>
+        }
+      } @else {
+        @for (p of projects; track p.id) {
+          <tr>
+            <td><b>{{ p.name }}</b></td>
+            <td><app-badge [text]="clientTypeLabel(p.clientType)" /></td>
+            <td>{{ p.service }}</td>
+            <td><i class="av">{{ p.ownerName[0] }}</i>{{ p.ownerName }}</td>
+            <td>
+              <div class="mem-cell">
+                @if (p.members?.length) {
+                  @for (m of p.members!.slice(0, 3); track m.userId) {
+                    <i class="av mem-av" [title]="m.name + ' (' + m.roleInProject + ')'">{{ m.name[0] }}</i>
+                  }
+                  @if (p.members!.length > 3) {
+                    <small class="mut">+{{ p.members!.length - 3 }}</small>
+                  }
+                } @else {
+                  <small class="mut">0</small>
                 }
-                @if (p.members!.length > 3) {
-                  <small class="mut">+{{ p.members!.length - 3 }}</small>
-                }
-              } @else {
-                <small class="mut">0</small>
-              }
-            </div>
-          </td>
-          <td><app-badge [text]="p.status" /></td>
-          <td>
-            <div style="min-width:100px">
-              <small class="mut">{{ p.progress }}%</small>
-              <div class="bar"><i [style.width.%]="p.progress"></i></div>
-            </div>
-          </td>
-          @if (auth.isAdmin) {
-            <td style="white-space:nowrap">₹{{ (p.budgetRupees || 0) | number:'1.0-0':'en-IN' }}</td>
-          }
-          <td style="white-space:nowrap">{{ p.startDate | date:'d MMM' }}</td>
-          <td style="white-space:nowrap">{{ p.dueDate | date:'d MMM' }}</td>
-          <td style="white-space:nowrap">
-            <button type="button" class="chip" (click)="openMembersModal(p)">Members ({{ p.members?.length || 0 }})</button>
-            <button *hasPermission="'projects.edit'" type="button" class="chip" style="margin-left:4px" (click)="openEdit(p)">Edit</button>
-          </td>
-        </tr>
-      } @empty {
-        <tr><td [attr.colspan]="auth.isAdmin ? 11 : 10" class="mut">No matching results.</td></tr>
+              </div>
+            </td>
+            <td><app-badge [text]="p.status" /></td>
+            <td>
+              <div style="min-width:100px">
+                <small class="mut">{{ p.progress }}%</small>
+                <div class="bar"><i [style.width.%]="p.progress"></i></div>
+              </div>
+            </td>
+            @if (auth.isAdmin) {
+              <td style="white-space:nowrap">₹{{ (p.budgetRupees || 0) | number:'1.0-0':'en-IN' }}</td>
+            }
+            <td style="white-space:nowrap">{{ p.startDate | date:'d MMM' }}</td>
+            <td style="white-space:nowrap">{{ p.dueDate | date:'d MMM' }}</td>
+            <td style="white-space:nowrap">
+              <button type="button" class="chip" (click)="openMembersModal(p)">Members ({{ p.members?.length || 0 }})</button>
+              <button *hasPermission="'projects.edit'" type="button" class="chip" style="margin-left:4px" (click)="openEdit(p)">Edit</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="auth.isAdmin ? 11 : 10" class="mut">No matching results.</td></tr>
+        }
       }
     </table>
   </div>
@@ -92,18 +112,20 @@
       </div>
 
       <div *hasPermission="'projects.edit'" class="mem-add">
-        <select class="in" [(ngModel)]="addMemberUserId">
-          <option value="">Select user…</option>
+        <select class="in" [(ngModel)]="addMemberUserId" [disabled]="addingMember || !availableUsersToAdd.length">
+          <option value="">{{ availableUsersToAdd.length ? 'Select member…' : 'All users added' }}</option>
           @for (u of availableUsersToAdd; track u.id) {
             <option [value]="u.id">{{ u.name }} ({{ u.jobTitle }})</option>
           }
         </select>
-        <select class="in" [(ngModel)]="addMemberRole">
+        <select class="in" [(ngModel)]="addMemberRole" [disabled]="addingMember">
           @for (r of memberRoles; track r) {
             <option [value]="r">{{ r }}</option>
           }
         </select>
-        <button type="button" class="btn" (click)="addMember()">Add</button>
+        <button type="button" class="btn" (click)="addMember()" [disabled]="addingMember || !addMemberUserId">
+          @if (addingMember) { <span class="btn-spin"></span>Adding… } @else { Add }
+        </button>
       </div>
 
       @if (memberError) {
@@ -118,7 +140,9 @@
               <b>{{ m.name }}</b>
               <small class="mut" style="margin-left:6px">{{ m.roleInProject }}</small>
             </div>
-            <button *hasPermission="'projects.edit'" type="button" class="chip" (click)="removeMember(m.userId)">Remove</button>
+            <button *hasPermission="'projects.edit'" type="button" class="chip" (click)="removeMember(m.userId)" [disabled]="removingUserId === m.userId">
+              {{ removingUserId === m.userId ? 'Removing…' : 'Remove' }}
+            </button>
           </div>
         } @empty {
           <p class="mut" style="padding:10px 0">No members added to this project yet.</p>
