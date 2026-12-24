@@ -35,9 +35,11 @@ export class FormModalComponent implements OnChanges {
   @Output() fieldChange = new EventEmitter<{ key: string; value: any; form: Record<string, any> }>();
 
   form: Record<string, any> = {};
+  openDropdownKey: string | null = null;
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['open'] && this.open) {
+      this.openDropdownKey = null;
       this.form = {};
       for (const f of this.fields) {
         if (f.type === 'multiselect') {
@@ -47,6 +49,10 @@ export class FormModalComponent implements OnChanges {
         }
       }
       return;
+    }
+
+    if (changes['open'] && !this.open) {
+      this.openDropdownKey = null;
     }
 
     // Keep dependent selects valid when options update while open
@@ -68,6 +74,23 @@ export class FormModalComponent implements OnChanges {
   onValueChange(key: string, value: any) {
     this.form[key] = value;
     this.fieldChange.emit({ key, value, form: { ...this.form } });
+  }
+
+  toggleDropdown(key: string, ev: MouseEvent) {
+    ev.stopPropagation();
+    this.openDropdownKey = this.openDropdownKey === key ? null : key;
+  }
+
+  multiSummary(f: ModalField): string {
+    const arr: Array<string | number> = Array.isArray(this.form[f.key]) ? this.form[f.key] : [];
+    const opts = f.options || [];
+    if (!opts.length) return 'Loading…';
+    if (!arr.length) return f.placeholder || 'Select members…';
+    if (arr.length === 1) {
+      const match = opts.find((o) => String(o.value) === String(arr[0]));
+      return match ? match.label : '1 selected';
+    }
+    return `${arr.length} selected`;
   }
 
   isChecked(key: string, value: string | number): boolean {
@@ -93,12 +116,22 @@ export class FormModalComponent implements OnChanges {
     if (ev.target === ev.currentTarget) this.close.emit();
   }
 
+  @HostListener('document:click')
+  closeDropdowns() {
+    this.openDropdownKey = null;
+  }
+
   @HostListener('document:keydown.escape')
   onEsc() {
+    if (this.openDropdownKey) {
+      this.openDropdownKey = null;
+      return;
+    }
     if (this.open) this.close.emit();
   }
 
   submit() {
+    this.openDropdownKey = null;
     this.save.emit({ ...this.form });
   }
 }

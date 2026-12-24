@@ -3,7 +3,6 @@
   <div class="ph-r">
     <span class="ph-a">
       <button *hasPermission="'files.upload'" type="button" class="btn" (click)="openLink()"><span>+</span> Add Drive link</button>
-      <button *hasPermission="'files.upload'" type="button" class="btn ghost" (click)="openUpload()">Upload file</button>
     </span>
   </div>
 </div>
@@ -11,10 +10,10 @@
 <app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
 
 <div class="card">
-  <h3>Files and Google Drive links</h3>
+  <h3>Google Drive links</h3>
   <div class="tw">
     <table>
-      <tr><th>Name</th><th>Project</th><th>Added by</th><th>Source / Size</th><th>Date</th><th></th></tr>
+      <tr><th>Name</th><th>Project</th><th>Added by</th><th>Source</th><th>Date</th><th></th></tr>
       @if (loading) {
         @for (s of skeletonRows; track s) {
           <tr>
@@ -55,7 +54,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="mut">No files or Google Drive links yet. Click <b>+ Add Drive link</b> to add one.</td></tr>
+          <tr><td colspan="6" class="mut">No Google Drive links yet. Click <b>+ Add Drive link</b> to add one.</td></tr>
         }
       }
     </table>
@@ -63,11 +62,11 @@
 </div>
 
 <app-form-modal
-  [open]="modalMode !== null"
-  [title]="modalTitle"
-  [okLabel]="modalOkLabel"
+  [open]="modalOpen"
+  title="Add Google Drive link"
+  okLabel="Save link"
   [fields]="modalFields"
   [error]="modalError"
-  (close)="modalMode = null"
+  (close)="modalOpen = false"
   (save)="submit($event)"
 />

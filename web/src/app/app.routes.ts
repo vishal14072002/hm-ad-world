@@ -16,6 +16,7 @@ import { BudgetComponent } from './features/budget/budget.component';
 import { ActivityComponent } from './features/activity/activity.component';
 import { OrgChartComponent } from './features/org-chart/org-chart.component';
 import { SettingsComponent } from './features/settings/settings.component';
+import { WorkflowIntegrationsComponent } from './features/workflow-integrations/workflow-integrations.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -34,6 +35,7 @@ export const routes: Routes = [
   { path: 'budget', component: BudgetComponent, canActivate: [authGuard, permissionGuard('budget.view')] },
   { path: 'activity', component: ActivityComponent, canActivate: [authGuard, permissionGuard('activity.view')] },
   { path: 'org', component: OrgChartComponent, canActivate: [authGuard, permissionGuard('org.view')] },
+  { path: 'workflow-integrations', component: WorkflowIntegrationsComponent, canActivate: [authGuard, permissionGuard('settings.view')] },
   { path: 'settings', component: SettingsComponent, canActivate: [authGuard, permissionGuard('settings.view')] },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: '**', redirectTo: 'dashboard' },

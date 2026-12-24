@@ -60,7 +60,7 @@ export class AppComponent implements OnInit {
       { key: 'dueDate', label: 'Due date', type: 'date', min: this.selectedStartDate || today, required: true },
       {
         key: 'memberIds',
-        label: 'Members (click to select)',
+        label: 'Members',
         type: 'multiselect',
         options: this.users.map((u) => ({ label: `${u.name} (${u.jobTitle})`, value: u.id })),
         defaultValue: [],

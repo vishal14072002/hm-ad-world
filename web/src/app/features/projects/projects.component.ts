@@ -104,7 +104,7 @@ export class ProjectsComponent implements OnInit {
       },
       {
         key: 'memberIds',
-        label: 'Members (click to select)',
+        label: 'Members',
         type: 'multiselect',
         options: this.users.map((u) => ({ label: `${u.name} (${u.jobTitle})`, value: u.id })),
         defaultValue: p ? (p.members || []).map((m) => m.userId) : [],

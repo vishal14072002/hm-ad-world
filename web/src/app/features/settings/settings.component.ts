@@ -22,7 +22,6 @@ export class SettingsComponent implements OnInit {
   permissions: any[] = [];
   scopeMap = new Map<string, string>();
   users: UserRow[] = [];
-  prefs: any = null;
   savedMsg = '';
 
   modalMode: 'addRole' | 'editRole' | 'addUser' | 'editUser' | null = null;
@@ -90,7 +89,6 @@ export class SettingsComponent implements OnInit {
     if (this.auth.hasPermission('users.manage')) {
       this.api.getUsers({ all: 'true' }).subscribe((u) => (this.users = u));
     }
-    this.api.getPreferences().subscribe((p) => (this.prefs = p));
   }
 
   getScope(roleId: number, permId: number) {
@@ -112,10 +110,6 @@ export class SettingsComponent implements OnInit {
       this.savedMsg = 'Saved!';
       setTimeout(() => (this.savedMsg = ''), 2000);
     });
-  }
-
-  savePrefs() {
-    this.api.updatePreferences(this.prefs).subscribe();
   }
 
   openAddRole() { this.editingRole = null; this.modalError = ''; this.modalMode = 'addRole'; }

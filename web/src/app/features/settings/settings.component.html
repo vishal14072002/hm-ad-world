@@ -1,5 +1,5 @@
 <div class="ph">
-  <div><p>Manage roles, users, permissions, and workspace preferences</p><h1>Settings</h1></div>
+  <div><p>Manage roles, users, and permissions</p><h1>Settings</h1></div>
   <div class="ph-r">
     <span class="ph-a">
       <button *hasPermission="'users.manage'" type="button" class="btn" (click)="openAddRole()"><span>+</span> Add role</button>
@@ -80,28 +80,6 @@
         </tr>
       }
     </table>
-  </div>
-</div>
-
-<!-- Workflow & Integrations -->
-<div class="grid g2">
-  <div class="card">
-    <h3>Workflow and notifications</h3>
-    @if (prefs) {
-      <label class="tg">Email me when I am assigned a task<input type="checkbox" [(ngModel)]="prefs.workflow.emailOnAssign" (ngModelChange)="savePrefs()"></label>
-      <label class="tg">Notify the team on milestone changes<input type="checkbox" [(ngModel)]="prefs.workflow.notifyMilestone" (ngModelChange)="savePrefs()"></label>
-      <label class="tg">Require review before Done<input type="checkbox" [(ngModel)]="prefs.workflow.requireReviewBeforeDone" (ngModelChange)="savePrefs()"></label>
-      <label class="tg">Weekly progress report<input type="checkbox" [(ngModel)]="prefs.workflow.weeklyProgressReport" (ngModelChange)="savePrefs()"></label>
-    }
-  </div>
-  <div class="card">
-    <h3>Integrations</h3>
-    @if (prefs) {
-      <label class="tg">WhatsApp<input type="checkbox" [(ngModel)]="prefs.integrations.whatsapp" (ngModelChange)="savePrefs()"></label>
-      <label class="tg">Slack<input type="checkbox" [(ngModel)]="prefs.integrations.slack" (ngModelChange)="savePrefs()"></label>
-      <label class="tg">Google Drive<input type="checkbox" [(ngModel)]="prefs.integrations.googleDrive" (ngModelChange)="savePrefs()"></label>
-      <label class="tg">GitHub<input type="checkbox" [(ngModel)]="prefs.integrations.github" (ngModelChange)="savePrefs()"></label>
-    }
   </div>
 </div>
 

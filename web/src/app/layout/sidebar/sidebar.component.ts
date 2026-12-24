@@ -26,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { route: '/budget', icon: '₹', label: 'Budget', permission: 'budget.view' },
   { route: '/activity', icon: '🔔', label: 'Activity Log', permission: 'activity.view' },
   { route: '/org', icon: '🏢', label: 'Org Chart', permission: 'org.view' },
+  { route: '/workflow-integrations', icon: '⚡', label: 'WorkFlow and Integrations', permission: 'settings.view' },
   { route: '/settings', icon: '⚙', label: 'Settings', permission: 'settings.view' },
 ];
 

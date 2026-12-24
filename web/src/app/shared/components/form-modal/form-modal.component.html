@@ -1,6 +1,6 @@
 @if (open) {
   <div class="mdl" (mousedown)="onBackdrop($event)">
-    <form class="mdl-card" role="dialog" aria-modal="true" (ngSubmit)="submit()" novalidate>
+    <form class="mdl-card" role="dialog" aria-modal="true" (ngSubmit)="submit()" (click)="openDropdownKey = null" novalidate>
       <div class="mdl-h">
         <h2>{{ title }}</h2>
         <button type="button" class="ib" (click)="close.emit()" aria-label="Close">✕</button>
@@ -16,18 +16,31 @@
                 }
               </select>
             } @else if (f.type === 'multiselect') {
-              <div class="ms-chips">
-                @for (o of f.options || []; track o.value) {
-                  <button
-                    type="button"
-                    class="chip ms-chip"
-                    [class.on]="isChecked(f.key, o.value)"
-                    (click)="toggleMulti(f.key, o.value)"
-                  >
-                    {{ isChecked(f.key, o.value) ? '✓ ' : '+ ' }}{{ o.label }}
-                  </button>
-                } @empty {
-                  <small class="mut">Loading members…</small>
+              <div class="ms-dd" (click)="$event.stopPropagation()">
+                <button
+                  type="button"
+                  class="in ms-dd-btn"
+                  (click)="toggleDropdown(f.key, $event)"
+                  [attr.aria-expanded]="openDropdownKey === f.key"
+                >
+                  <span>{{ multiSummary(f) }}</span>
+                  <span class="chev">▾</span>
+                </button>
+                @if (openDropdownKey === f.key) {
+                  <div class="ms-dd-menu" role="listbox" aria-multiselectable="true">
+                    @for (o of f.options || []; track o.value) {
+                      <label class="ms-dd-item">
+                        <input
+                          type="checkbox"
+                          [checked]="isChecked(f.key, o.value)"
+                          (change)="toggleMulti(f.key, o.value)"
+                        >
+                        <span>{{ o.label }}</span>
+                      </label>
+                    } @empty {
+                      <small class="mut" style="display:block;padding:8px">Loading members…</small>
+                    }
+                  </div>
                 }
               </div>
             } @else if (f.type === 'textarea') {

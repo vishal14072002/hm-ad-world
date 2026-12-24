@@ -1,0 +1,37 @@
+<div class="ph">
+  <div><p>Configure workflow notifications and connected tools</p><h1>WorkFlow and Integrations</h1></div>
+</div>
+
+@if (loading) {
+  <div class="grid g2">
+    <div class="card">
+      <span class="skel lg" style="margin-bottom:14px"></span>
+      <span class="skel" style="margin-bottom:12px"></span>
+      <span class="skel" style="margin-bottom:12px"></span>
+      <span class="skel sm"></span>
+    </div>
+    <div class="card">
+      <span class="skel lg" style="margin-bottom:14px"></span>
+      <span class="skel" style="margin-bottom:12px"></span>
+      <span class="skel" style="margin-bottom:12px"></span>
+      <span class="skel sm"></span>
+    </div>
+  </div>
+} @else if (prefs) {
+  <div class="grid g2">
+    <div class="card">
+      <h3>Workflow and notifications</h3>
+      <label class="tg">Email me when I am assigned a task<input type="checkbox" [(ngModel)]="prefs.workflow.emailOnAssign" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+      <label class="tg">Notify the team on milestone changes<input type="checkbox" [(ngModel)]="prefs.workflow.notifyMilestone" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+      <label class="tg">Require review before Done<input type="checkbox" [(ngModel)]="prefs.workflow.requireReviewBeforeDone" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+      <label class="tg">Weekly progress report<input type="checkbox" [(ngModel)]="prefs.workflow.weeklyProgressReport" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+    </div>
+    <div class="card">
+      <h3>Integrations</h3>
+      <label class="tg">WhatsApp<input type="checkbox" [(ngModel)]="prefs.integrations.whatsapp" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+      <label class="tg">Slack<input type="checkbox" [(ngModel)]="prefs.integrations.slack" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+      <label class="tg">Google Drive<input type="checkbox" [(ngModel)]="prefs.integrations.googleDrive" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+      <label class="tg">GitHub<input type="checkbox" [(ngModel)]="prefs.integrations.github" (ngModelChange)="savePrefs()" [disabled]="!auth.hasPermission('settings.edit')"></label>
+    </div>
+  </div>
+}
