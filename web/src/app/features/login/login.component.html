@@ -30,10 +30,6 @@
         <button type="button" class="link-btn" (click)="switchMode('forgot')">Forgot password?</button>
         <button type="button" class="link-btn" (click)="switchMode('signup')">Create account (Sign up)</button>
       </div>
-      <p class="lgn-note">Initial CEO account:</p>
-      <div class="lgn-demo">
-        <button type="button" class="chip" (click)="fillCeo()">Fill CEO (ceo&#64;company.com)</button>
-      </div>
     </form>
   } @else if (mode === 'signup') {
     <form class="lgn-card" (ngSubmit)="submitSignup()" novalidate>

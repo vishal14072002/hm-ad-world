@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { ClientType, ProjectService as ProjectServiceEnum } from '@prisma/client';
-import { IsDateString, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsArray, IsDateString, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { PermissionsGuard } from '../../rbac/permissions.guard';
@@ -42,6 +42,7 @@ export class CreateProjectDto {
   @IsDateString() startDate: string;
   @IsDateString() dueDate: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) budgetRupees?: number;
+  @IsOptional() @IsArray() @Type(() => Number) @IsInt({ each: true }) memberIds?: number[];
 }
 
 export class UpdateProjectDto {
@@ -54,6 +55,7 @@ export class UpdateProjectDto {
   @IsOptional() @IsDateString() dueDate?: string;
   @IsOptional() @IsInt() @Min(0) @Max(100) progress?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) budgetRupees?: number;
+  @IsOptional() @IsArray() @Type(() => Number) @IsInt({ each: true }) memberIds?: number[];
 }
 
 export class AddProjectMemberDto {
@@ -171,6 +173,16 @@ export class ProjectsService {
         dueDate: new Date(dueStr),
         budgetPaise,
         createdBy: req.user.id,
+        ...(dto.memberIds?.length
+          ? {
+              members: {
+                create: Array.from(new Set(dto.memberIds)).map((userId) => ({
+                  userId,
+                  roleInProject: 'Contributor',
+                })),
+              },
+            }
+          : {}),
       },
       include: this.defaultInclude,
     });
@@ -200,8 +212,29 @@ export class ProjectsService {
 
     // Only Admin can modify budget
     delete data.budgetRupees;
+    delete data.memberIds;
     if (admin && dto.budgetRupees !== undefined) {
       data.budgetPaise = BigInt(dto.budgetRupees) * BigInt(100);
+    }
+
+    if (dto.memberIds !== undefined) {
+      const nextIds = Array.from(new Set(dto.memberIds.map(Number).filter((n) => n > 0)));
+      const existing = await this.prisma.projectMember.findMany({ where: { projectId: id } });
+      const existingIds = new Set(existing.map((m) => m.userId));
+      const toRemove = existing.filter((m) => !nextIds.includes(m.userId)).map((m) => m.userId);
+      const toAdd = nextIds.filter((uid) => !existingIds.has(uid));
+
+      if (toRemove.length) {
+        await this.prisma.projectMember.deleteMany({
+          where: { projectId: id, userId: { in: toRemove } },
+        });
+      }
+      if (toAdd.length) {
+        await this.prisma.projectMember.createMany({
+          data: toAdd.map((userId) => ({ projectId: id, userId, roleInProject: 'Contributor' })),
+          skipDuplicates: true,
+        });
+      }
     }
 
     const p = await this.prisma.project.update({

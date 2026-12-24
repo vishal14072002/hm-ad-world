@@ -102,6 +102,8 @@ export interface FileAssetRow {
   projectName: string;
   uploadedBy: string;
   sizeBytes: number;
+  isLink?: boolean;
+  url?: string | null;
   createdAt: string;
 }
 

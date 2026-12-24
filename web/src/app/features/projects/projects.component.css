@@ -43,3 +43,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ms-dd {
+  position: relative;
+  width: 100%;
+}
+
+.ms-dd-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  background: var(--mdl, #fff);
+}
+
+.ms-dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--mdl, #fff);
+  border: 1px solid var(--line2, rgba(0, 0, 0, 0.15));
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -12px rgba(20, 10, 40, 0.35);
+  padding: 6px;
+  z-index: 200;
+}
+
+.ms-dd-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.ms-dd-item:hover {
+  background: var(--bg2, rgba(0, 0, 0, 0.05));
+}
+
+.ms-dd-item input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: #8b1348;
+  cursor: pointer;
+}

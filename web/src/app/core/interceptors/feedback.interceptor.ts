@@ -36,7 +36,9 @@ function successLabelFor(method: string, url: string): string | null {
     return url.includes('/expenses') ? 'Expense added successfully' : 'Budget saved successfully';
   }
   if (url.includes('/api/time-entries')) return 'Time logged successfully';
+  if (url.includes('/api/files/link')) return 'Google Drive link saved';
   if (url.includes('/api/files/upload')) return 'Files uploaded successfully';
+  if (url.includes('/api/files') && method === 'DELETE') return 'File removed';
   if (url.includes('/api/discussions')) return 'Comment posted';
   if (url.includes('/api/settings/permissions')) return 'Permissions saved successfully';
   if (url.includes('/api/settings/preferences')) return 'Preferences saved';
@@ -60,7 +62,7 @@ export const feedbackInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     tap((event) => {
-      if (isMutation && event instanceof HttpResponse && event.status >= 200 && event.status < 300) {
+      if (!isSilent && isMutation && event instanceof HttpResponse && event.status >= 200 && event.status < 300) {
         const msg = successLabelFor(req.method.toUpperCase(), req.url);
         if (msg) toast.success(msg);
       }

@@ -122,11 +122,17 @@ export class ApiService {
   getFiles(filters: Record<string, string | undefined> = {}) {
     return this.http.get<FileAssetRow[]>('/api/files', { params: this.toParams(filters) });
   }
+  addFileLink(payload: { projectId: number; name: string; url: string }) {
+    return this.http.post<FileAssetRow>('/api/files/link', payload);
+  }
   uploadFiles(projectId: number, files: File[]) {
     const fd = new FormData();
     fd.append('projectId', String(projectId));
     files.forEach((f) => fd.append('files', f));
     return this.http.post('/api/files/upload', fd);
+  }
+  deleteFile(id: number) {
+    return this.http.delete<{ ok: boolean }>(`/api/files/${id}`);
   }
 
   getComments(filters: { q?: string; projectId?: string } | string = {}) {

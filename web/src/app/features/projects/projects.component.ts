@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { forkJoin } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
@@ -45,7 +46,8 @@ export class ProjectsComponent implements OnInit {
   membersModalProject: Project | null = null;
   projectMembers: ProjectMemberRow[] = [];
   memberRoles = PROJECT_MEMBER_ROLES;
-  addMemberUserId: number | '' = '';
+  selectedMemberIds: number[] = [];
+  memberDropdownOpen = false;
   addMemberRole = 'Contributor';
   addingMember = false;
   removingUserId: number | null = null;
@@ -99,6 +101,14 @@ export class ProjectsComponent implements OnInit {
         defaultValue: p?.dueDate || '',
         min: this.selectedStartDate || today,
         required: true,
+      },
+      {
+        key: 'memberIds',
+        label: 'Members (click to select)',
+        type: 'multiselect',
+        options: this.users.map((u) => ({ label: `${u.name} (${u.jobTitle})`, value: u.id })),
+        defaultValue: p ? (p.members || []).map((m) => m.userId) : [],
+        full: true,
       },
     ];
 
@@ -183,6 +193,7 @@ export class ProjectsComponent implements OnInit {
       status: v['status'],
       startDate: v['startDate'],
       dueDate: v['dueDate'],
+      memberIds: Array.isArray(v['memberIds']) ? v['memberIds'].map(Number) : [],
     };
 
     if (this.auth.isAdmin) {
@@ -201,57 +212,83 @@ export class ProjectsComponent implements OnInit {
     });
   }
 
+  get selectedMemberSummary(): string {
+    if (!this.availableUsersToAdd.length) return 'All users added';
+    if (!this.selectedMemberIds.length) return 'Select members…';
+    if (this.selectedMemberIds.length === 1) {
+      const u = this.availableUsersToAdd.find((x) => x.id === this.selectedMemberIds[0]);
+      return u ? `${u.name} (${u.jobTitle})` : '1 member selected';
+    }
+    return `${this.selectedMemberIds.length} members selected`;
+  }
+
+  toggleMemberDropdown(ev: MouseEvent) {
+    ev.stopPropagation();
+    if (!this.availableUsersToAdd.length) return;
+    this.memberDropdownOpen = !this.memberDropdownOpen;
+  }
+
+  isMemberSelected(userId: number): boolean {
+    return this.selectedMemberIds.includes(userId);
+  }
+
+  toggleMemberSelection(userId: number) {
+    if (this.selectedMemberIds.includes(userId)) {
+      this.selectedMemberIds = this.selectedMemberIds.filter((id) => id !== userId);
+    } else {
+      this.selectedMemberIds = [...this.selectedMemberIds, userId];
+    }
+  }
+
   openMembersModal(p: Project) {
     this.membersModalProject = p;
     this.projectMembers = [...(p.members || [])];
     this.memberError = '';
     this.addMemberRole = 'Contributor';
-    this.addMemberUserId = '';
+    this.selectedMemberIds = [];
+    this.memberDropdownOpen = false;
     if (!this.users.length) {
-      this.api.getUsers().subscribe((u) => {
-        this.users = u;
-        this.resetNextAvailableMember();
-      });
-    } else {
-      this.resetNextAvailableMember();
+      this.api.getUsers().subscribe((u) => { this.users = u; });
     }
-  }
-
-  private resetNextAvailableMember() {
-    const next = this.availableUsersToAdd[0];
-    this.addMemberUserId = next ? next.id : '';
   }
 
   closeMembersModal() {
     this.membersModalProject = null;
     this.projectMembers = [];
+    this.selectedMemberIds = [];
+    this.memberDropdownOpen = false;
     this.memberError = '';
   }
 
   addMember() {
-    if (!this.membersModalProject || !this.addMemberUserId) {
-      this.memberError = 'Select a user to add.';
+    if (!this.membersModalProject || !this.selectedMemberIds.length) {
+      this.memberError = 'Select at least one member to add.';
       return;
     }
     this.memberError = '';
+    this.memberDropdownOpen = false;
     this.addingMember = true;
     const targetProject = this.membersModalProject;
+    const idsToAdd = [...this.selectedMemberIds];
 
-    this.api.addProjectMember(targetProject.id, Number(this.addMemberUserId), this.addMemberRole).subscribe({
-      next: (added) => {
+    forkJoin(
+      idsToAdd.map((uid) => this.api.addProjectMember(targetProject.id, uid, this.addMemberRole))
+    ).subscribe({
+      next: (addedList) => {
         this.addingMember = false;
-        const exists = this.projectMembers.findIndex((m) => m.userId === added.userId);
-        if (exists >= 0) {
-          this.projectMembers[exists] = added;
-        } else {
-          this.projectMembers = [...this.projectMembers, added];
+        const merged = [...this.projectMembers];
+        for (const added of addedList) {
+          const idx = merged.findIndex((m) => m.userId === added.userId);
+          if (idx >= 0) merged[idx] = added;
+          else merged.push(added);
         }
-        targetProject.members = [...this.projectMembers];
-        this.resetNextAvailableMember();
+        this.projectMembers = merged;
+        targetProject.members = [...merged];
+        this.selectedMemberIds = [];
       },
       error: (e) => {
         this.addingMember = false;
-        this.memberError = e?.error?.message || 'Could not add member.';
+        this.memberError = e?.error?.message || 'Could not add selected members.';
       },
     });
   }
@@ -266,7 +303,6 @@ export class ProjectsComponent implements OnInit {
         this.removingUserId = null;
         this.projectMembers = this.projectMembers.filter((m) => m.userId !== userId);
         targetProject.members = [...this.projectMembers];
-        this.resetNextAvailableMember();
       },
       error: (e) => {
         this.removingUserId = null;

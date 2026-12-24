@@ -58,6 +58,14 @@ export class AppComponent implements OnInit {
       { key: 'status', label: 'Status', type: 'select', defaultValue: statusOptions[0]?.value || 'Planning', options: statusOptions },
       { key: 'startDate', label: 'Start date', type: 'date', defaultValue: today, min: today, required: true },
       { key: 'dueDate', label: 'Due date', type: 'date', min: this.selectedStartDate || today, required: true },
+      {
+        key: 'memberIds',
+        label: 'Members (click to select)',
+        type: 'multiselect',
+        options: this.users.map((u) => ({ label: `${u.name} (${u.jobTitle})`, value: u.id })),
+        defaultValue: [],
+        full: true,
+      },
     ];
     if (this.auth.isAdmin) {
       fields.push({ key: 'budgetRupees', label: 'Budget (₹) — Admin only', type: 'number', min: 1, placeholder: 'e.g. 250000', full: true, required: true });
@@ -91,15 +99,17 @@ export class AppComponent implements OnInit {
     this.projectModalError = '';
     this.selectedService = 'Website';
     this.selectedStartDate = todayLocalDate();
+    // Open instantly with zero waiting for API
+    this.projectModalOpen = true;
+    if (this.users.length) return;
     if (this.auth.hasPermission('team.view')) {
       this.api.getUsers().subscribe({
-        next: (u) => { this.users = u; this.projectModalOpen = true; },
-        error: () => { this.projectModalOpen = true; },
+        next: (u) => { this.users = u; },
+        error: () => {},
       });
     } else {
       const me = this.auth.currentUser;
       this.users = me ? [{ id: me.id, name: me.name, email: me.email, roleId: 0, roleName: me.role, managerId: null, managerName: null, jobTitle: me.jobTitle, workloadPct: 80, isActive: true }] : [];
-      this.projectModalOpen = true;
     }
   }
 
@@ -126,6 +136,7 @@ export class AppComponent implements OnInit {
       status: v['status'],
       startDate: v['startDate'],
       dueDate: v['dueDate'],
+      memberIds: Array.isArray(v['memberIds']) ? v['memberIds'].map(Number) : [],
     };
 
     if (this.auth.isAdmin) {

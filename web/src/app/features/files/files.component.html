@@ -1,31 +1,73 @@
 <div class="ph">
-  <div><p>Manage and track your projects</p><h1>Files</h1></div>
+  <div><p>Keep original files on Google Drive and share links by project</p><h1>Files</h1></div>
   <div class="ph-r">
     <span class="ph-a">
-      <button *hasPermission="'files.upload'" type="button" class="btn" (click)="openUpload()"><span>+</span> Upload files</button>
+      <button *hasPermission="'files.upload'" type="button" class="btn" (click)="openLink()"><span>+</span> Add Drive link</button>
+      <button *hasPermission="'files.upload'" type="button" class="btn ghost" (click)="openUpload()">Upload file</button>
     </span>
   </div>
 </div>
+
 <app-filter-bar [defs]="filterDefs" [values]="filters" (filterChange)="onFilter($event)" />
+
 <div class="card">
-  <h3>Files and documents</h3>
+  <h3>Files and Google Drive links</h3>
   <div class="tw">
     <table>
-      <tr><th>Name</th><th>Project</th><th>Uploaded by</th><th>Size</th><th>Date</th></tr>
-      @for (f of files; track f.id) {
-        <tr>
-          <td><a [href]="'/api/files/' + f.id + '/download'" target="_blank">📄 {{ f.name }}</a></td>
-          <td>{{ f.projectName }}</td>
-          <td>{{ f.uploadedBy }}</td>
-          <td>{{ formatSize(f.sizeBytes) }}</td>
-          <td>{{ f.createdAt | date:'dd MMM' }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="5" class="mut">No matching results.</td></tr>
+      <tr><th>Name</th><th>Project</th><th>Added by</th><th>Source / Size</th><th>Date</th><th></th></tr>
+      @if (loading) {
+        @for (s of skeletonRows; track s) {
+          <tr>
+            <td><span class="skel lg"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+            <td><span class="skel sm"></span></td>
+          </tr>
+        }
+      } @else {
+        @for (f of files; track f.id) {
+          <tr>
+            <td>
+              @if (f.isLink && f.url) {
+                <a [href]="f.url" target="_blank" rel="noopener noreferrer">🔗 <b>{{ f.name }}</b></a>
+              } @else {
+                <a [href]="'/api/files/' + f.id + '/download'" target="_blank" rel="noopener noreferrer">📄 {{ f.name }}</a>
+              }
+            </td>
+            <td>{{ f.projectName }}</td>
+            <td>{{ f.uploadedBy }}</td>
+            <td>
+              @if (f.isLink) {
+                <span class="b info">Google Drive</span>
+              } @else {
+                {{ formatSize(f.sizeBytes) }}
+              }
+            </td>
+            <td style="white-space:nowrap">{{ f.createdAt | date:'dd MMM' }}</td>
+            <td style="white-space:nowrap">
+              @if (f.isLink && f.url) {
+                <a class="chip" [href]="f.url" target="_blank" rel="noopener noreferrer">Open</a>
+                <button type="button" class="chip" style="margin-left:4px" (click)="copyLink(f.url)">Copy link</button>
+              }
+              <button *hasPermission="'files.upload'" type="button" class="chip" style="margin-left:4px" (click)="deleteItem(f)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="mut">No files or Google Drive links yet. Click <b>+ Add Drive link</b> to add one.</td></tr>
+        }
       }
     </table>
   </div>
 </div>
 
-<app-form-modal [open]="modalOpen" title="Upload files" okLabel="Upload" [fields]="modalFields" [error]="modalError"
-  (close)="modalOpen = false" (save)="upload($event)" />
+<app-form-modal
+  [open]="modalMode !== null"
+  [title]="modalTitle"
+  [okLabel]="modalOkLabel"
+  [fields]="modalFields"
+  [error]="modalError"
+  (close)="modalMode = null"
+  (save)="submit($event)"
+/>

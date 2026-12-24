@@ -42,12 +42,6 @@ export class LoginComponent implements OnInit {
     this.api.ping().subscribe({ error: () => {} });
   }
 
-  fillCeo() {
-    this.email = 'ceo@company.com';
-    this.password = 'ChangeMe123!';
-    this.error = '';
-  }
-
   switchMode(m: 'login' | 'signup' | 'forgot' | 'reset') {
     this.mode = m;
     this.error = '';

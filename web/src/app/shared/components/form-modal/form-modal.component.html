@@ -15,6 +15,21 @@
                   <option [value]="o.value">{{ o.label }}</option>
                 }
               </select>
+            } @else if (f.type === 'multiselect') {
+              <div class="ms-chips">
+                @for (o of f.options || []; track o.value) {
+                  <button
+                    type="button"
+                    class="chip ms-chip"
+                    [class.on]="isChecked(f.key, o.value)"
+                    (click)="toggleMulti(f.key, o.value)"
+                  >
+                    {{ isChecked(f.key, o.value) ? '✓ ' : '+ ' }}{{ o.label }}
+                  </button>
+                } @empty {
+                  <small class="mut">Loading members…</small>
+                }
+              </div>
             } @else if (f.type === 'textarea') {
               <textarea class="in" rows="4" [placeholder]="f.placeholder || ''" [ngModel]="form[f.key]" (ngModelChange)="onValueChange(f.key, $event)" [name]="f.key"></textarea>
             } @else if (f.type === 'file') {

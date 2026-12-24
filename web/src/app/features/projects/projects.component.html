@@ -111,20 +111,40 @@
         <button type="button" class="ib" (click)="closeMembersModal()" aria-label="Close">✕</button>
       </div>
 
-      <div *hasPermission="'projects.edit'" class="mem-add">
-        <select class="in" [(ngModel)]="addMemberUserId" [disabled]="addingMember || !availableUsersToAdd.length">
-          <option value="">{{ availableUsersToAdd.length ? 'Select member…' : 'All users added' }}</option>
-          @for (u of availableUsersToAdd; track u.id) {
-            <option [value]="u.id">{{ u.name }} ({{ u.jobTitle }})</option>
+      <div *hasPermission="'projects.edit'" class="mem-add" (click)="memberDropdownOpen = false">
+        <div class="ms-dd" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="in ms-dd-btn"
+            (click)="toggleMemberDropdown($event)"
+            [disabled]="addingMember || !availableUsersToAdd.length"
+            [attr.aria-expanded]="memberDropdownOpen"
+          >
+            <span>{{ selectedMemberSummary }}</span>
+            <span class="chev">▾</span>
+          </button>
+          @if (memberDropdownOpen) {
+            <div class="ms-dd-menu" role="listbox" aria-multiselectable="true">
+              @for (u of availableUsersToAdd; track u.id) {
+                <label class="ms-dd-item">
+                  <input
+                    type="checkbox"
+                    [checked]="isMemberSelected(u.id)"
+                    (change)="toggleMemberSelection(u.id)"
+                  >
+                  <span><b>{{ u.name }}</b> <small class="mut">({{ u.jobTitle }})</small></span>
+                </label>
+              }
+            </div>
           }
-        </select>
+        </div>
         <select class="in" [(ngModel)]="addMemberRole" [disabled]="addingMember">
           @for (r of memberRoles; track r) {
             <option [value]="r">{{ r }}</option>
           }
         </select>
-        <button type="button" class="btn" (click)="addMember()" [disabled]="addingMember || !addMemberUserId">
-          @if (addingMember) { <span class="btn-spin"></span>Adding… } @else { Add }
+        <button type="button" class="btn" (click)="addMember()" [disabled]="addingMember || !selectedMemberIds.length">
+          @if (addingMember) { <span class="btn-spin"></span>Adding… } @else { Add{{ selectedMemberIds.length > 1 ? ' (' + selectedMemberIds.length + ')' : '' }} }
         </button>
       </div>
 

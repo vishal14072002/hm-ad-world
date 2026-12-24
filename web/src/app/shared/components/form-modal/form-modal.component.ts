@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 export interface ModalField {
   key: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'email' | 'password';
+  type?: 'text' | 'number' | 'date' | 'select' | 'multiselect' | 'textarea' | 'file' | 'email' | 'password';
   placeholder?: string;
   options?: Array<{ label: string; value: string | number }>;
   defaultValue?: any;
@@ -40,12 +40,16 @@ export class FormModalComponent implements OnChanges {
     if (changes['open'] && this.open) {
       this.form = {};
       for (const f of this.fields) {
-        this.form[f.key] = f.defaultValue ?? (f.type === 'select' && f.options?.length ? f.options[0].value : '');
+        if (f.type === 'multiselect') {
+          this.form[f.key] = Array.isArray(f.defaultValue) ? [...f.defaultValue] : [];
+        } else {
+          this.form[f.key] = f.defaultValue ?? (f.type === 'select' && f.options?.length ? f.options[0].value : '');
+        }
       }
       return;
     }
 
-    // Keep dependent selects (e.g. Status when Service changes) valid when field options update while open
+    // Keep dependent selects valid when options update while open
     if (this.open && changes['fields'] && !changes['open']) {
       for (const f of this.fields) {
         if (f.type === 'select' && f.options?.length) {
@@ -64,6 +68,20 @@ export class FormModalComponent implements OnChanges {
   onValueChange(key: string, value: any) {
     this.form[key] = value;
     this.fieldChange.emit({ key, value, form: { ...this.form } });
+  }
+
+  isChecked(key: string, value: string | number): boolean {
+    const arr = this.form[key];
+    return Array.isArray(arr) && arr.some((x) => String(x) === String(value));
+  }
+
+  toggleMulti(key: string, value: string | number) {
+    const current: Array<string | number> = Array.isArray(this.form[key]) ? [...this.form[key]] : [];
+    const idx = current.findIndex((x) => String(x) === String(value));
+    if (idx >= 0) current.splice(idx, 1);
+    else current.push(value);
+    this.form[key] = current;
+    this.fieldChange.emit({ key, value: current, form: { ...this.form } });
   }
 
   onFileChange(key: string, ev: Event) {
