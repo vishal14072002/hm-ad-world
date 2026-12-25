@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard } from './core/guards/auth.guard';
 import { LoginComponent } from './features/login/login.component';
+import { InviteComponent } from './features/invite/invite.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { ProjectsComponent } from './features/projects/projects.component';
 import { TasksComponent } from './features/tasks/tasks.component';
@@ -21,6 +22,7 @@ import { WorkflowIntegrationsComponent } from './features/workflow-integrations/
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'signup', component: LoginComponent },
+  { path: 'invite', component: InviteComponent },
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard, permissionGuard('dashboard.view')] },
   { path: 'projects', component: ProjectsComponent, canActivate: [authGuard, permissionGuard('projects.view')] },
   { path: 'tasks', component: TasksComponent, canActivate: [authGuard, permissionGuard('tasks.view')] },

@@ -104,8 +104,8 @@
 />
 
 @if (membersModalProject) {
-  <div class="mdl" (mousedown)="$event.target === $event.currentTarget && closeMembersModal()">
-    <div class="mdl-card" role="dialog" aria-modal="true">
+  <div class="mdl" (click)="$event.target === $event.currentTarget && closeMembersModal()">
+    <div class="mdl-card mdl-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="mdl-h">
         <h2>Members — {{ membersModalProject.name }}</h2>
         <button type="button" class="ib" (click)="closeMembersModal()" aria-label="Close">✕</button>
@@ -166,6 +166,117 @@
           </div>
         } @empty {
           <p class="mut" style="padding:10px 0">No members added to this project yet.</p>
+        }
+      </div>
+
+      <div *hasPermission="'projects.edit'" class="inv-sec">
+        <div class="inv-head">
+          <h3>Invite by email</h3>
+          <small class="mut">Share the link or send automatically via email</small>
+        </div>
+
+        <form class="inv-form" (ngSubmit)="sendInvite()" novalidate>
+          <div class="inv-form-row">
+            <input
+              id="invite-email-input"
+              name="inviteEmail"
+              class="in"
+              type="email"
+              aria-label="Invite email"
+              placeholder="person@company.com"
+              [value]="inviteEmail"
+              (input)="inviteEmail = $any($event.target).value"
+              autocomplete="off"
+            />
+            <input
+              id="invite-name-input"
+              name="inviteName"
+              class="in"
+              type="text"
+              aria-label="Invite name"
+              placeholder="Name (optional)"
+              [value]="inviteName"
+              (input)="inviteName = $any($event.target).value"
+              autocomplete="off"
+            />
+          </div>
+          <div class="inv-form-row inv-form-row-bottom">
+            <select
+              id="invite-type-select"
+              name="inviteType"
+              class="in"
+              aria-label="Invite type"
+              [value]="inviteType"
+              (change)="inviteType = $any($event.target).value; onInviteTypeChange()"
+            >
+              <option value="Employee">Employee</option>
+              <option value="Client">Client</option>
+            </select>
+            @if (inviteType === 'Employee') {
+              <select
+                id="invite-role-select"
+                name="inviteRole"
+                class="in"
+                aria-label="Invite role"
+                [value]="inviteRole"
+                (change)="inviteRole = $any($event.target).value"
+              >
+                @for (r of memberRoles; track r) {
+                  <option [value]="r">{{ r }}</option>
+                }
+              </select>
+            } @else {
+              <input class="in" type="text" value="Client (View + Discuss)" disabled />
+            }
+            <button type="submit" class="btn" [disabled]="sendingInvite">
+              @if (sendingInvite) { <span class="btn-spin"></span>Creating… } @else { Send invite }
+            </button>
+          </div>
+        </form>
+
+        @if (inviteError) {
+          <p class="mdl-err" role="alert">{{ inviteError }}</p>
+        }
+
+        @if (lastCreatedInviteUrl) {
+          <div class="inv-banner">
+            <div class="inv-banner-txt">
+              @if (lastInviteEmailSent) {
+                <b>Email sent!</b>
+              } @else {
+                <b>Invite link ready!</b> <small class="mut">Copy & share it (email sends automatically once Resend is added in Render).</small>
+              }
+            </div>
+            <button type="button" class="chip" (click)="copyInviteLink(lastCreatedInviteUrl)">Copy link</button>
+          </div>
+        }
+
+        @if (invitesLoading) {
+          <div style="padding:8px 0"><span class="skel lg"></span></div>
+        } @else if (projectInvites.length) {
+          <div class="inv-list">
+            @for (inv of projectInvites; track inv.id) {
+              <div class="inv-row">
+                <div class="inv-info">
+                  <div class="inv-title">
+                    <b>{{ inv.email }}</b>
+                    <span class="inv-tag">{{ inv.inviteType }}</span>
+                    <app-badge [text]="inv.status" />
+                  </div>
+                  <small class="mut">
+                    {{ inv.roleInProject }} · Expires {{ inv.expiresAt | date:'d MMM' }}
+                  </small>
+                </div>
+                <div class="inv-actions">
+                  @if (inv.status === 'Pending') {
+                    <button type="button" class="chip" (click)="copyInviteLink(inv.inviteUrl)">Copy link</button>
+                    <button type="button" class="chip" (click)="resendInvite(inv)" [disabled]="busyInviteId === inv.id">Resend</button>
+                    <button type="button" class="chip" (click)="revokeInvite(inv)" [disabled]="busyInviteId === inv.id">Revoke</button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
 

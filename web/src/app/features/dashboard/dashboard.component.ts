@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
 
 @Component({
@@ -15,6 +16,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 export class DashboardComponent implements OnInit, OnChanges {
   @Input() period = 'month';
   private api = inject(ApiService);
+  auth = inject(AuthService);
   data: any = null;
   dt: 'today' | 'tomorrow' | 'upcoming' = 'today';
   q = '';
@@ -28,20 +30,20 @@ export class DashboardComponent implements OnInit, OnChanges {
 
   get filteredTasks() {
     if (!this.data) return [];
-    const td = '2026-12-05';
-    const tm = '2026-12-06';
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const ql = this.q.toLowerCase();
     return this.data.tasks.filter((t: any) => {
-      const dateMatch = this.dt === 'today' ? t.dueDate === td : this.dt === 'tomorrow' ? t.dueDate === tm : t.dueDate > tm && t.status !== 'Done';
+      const dateMatch = this.dt === 'today' ? t.dueDate <= today : this.dt === 'tomorrow' ? t.dueDate === tomorrow : t.dueDate > tomorrow && t.status !== 'Done';
       const qMatch = !ql || `${t.title} ${t.projectName}`.toLowerCase().includes(ql);
       return dateMatch && qMatch;
     });
   }
 
-  get filteredMilestones() {
-    if (!this.data) return [];
+  get filteredDeadlines() {
+    if (!this.data?.upcomingDeadlines) return [];
     const ql = this.q.toLowerCase();
-    return this.data.milestones.filter((m: any) => !ql || `${m.title} ${m.projectName}`.toLowerCase().includes(ql));
+    return this.data.upcomingDeadlines.filter((p: any) => !ql || `${p.name} ${p.service} ${p.status}`.toLowerCase().includes(ql));
   }
 
   get filteredIssues() {
@@ -75,13 +77,17 @@ export class DashboardComponent implements OnInit, OnChanges {
   }
 
   get periodLabel() {
-    return this.period === 'today' ? 'due today or earlier' : this.period === 'week' ? 'due by 12 Dec' : 'due by 31 Dec';
+    return this.period === 'today' ? 'due today or earlier' : this.period === 'week' ? 'next 7 days' : 'this month';
   }
 
   get periodTasks() {
     if (!this.data) return [];
-    const end = this.period === 'today' ? '2026-12-05' : this.period === 'week' ? '2026-12-12' : '2026-12-31';
-    return this.data.tasks.filter((t: any) => t.dueDate <= end);
+    const now = new Date();
+    const end = new Date(now);
+    if (this.period === 'week') end.setDate(now.getDate() + 7);
+    else if (this.period === 'month') end.setMonth(now.getMonth() + 1, 0);
+    const endStr = end.toISOString().slice(0, 10);
+    return this.data.tasks.filter((t: any) => t.dueDate <= endStr);
   }
 
   get periodTasksCount() {
@@ -91,8 +97,9 @@ export class DashboardComponent implements OnInit, OnChanges {
   get taskOverviewRows() {
     const ts = this.periodTasks;
     const tot = ts.length || 1;
+    const today = new Date().toISOString().slice(0, 10);
     const cs = (s: string) => ts.filter((t: any) => t.status === s).length;
-    const overdue = ts.filter((t: any) => t.status !== 'Done' && t.dueDate < '2026-12-05').length;
+    const overdue = ts.filter((t: any) => t.status !== 'Done' && t.dueDate < today).length;
     return [
       { label: 'To Do', count: cs('To Do'), color: '#8b2fd6', pct: Math.round((cs('To Do') / tot) * 100) },
       { label: 'In Progress', count: cs('In Progress'), color: '#2f8cf0', pct: Math.round((cs('In Progress') / tot) * 100) },

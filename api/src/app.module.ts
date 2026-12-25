@@ -17,6 +17,7 @@ import { ActivityModule } from './modules/activity/activity.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { InvitesModule } from './modules/invites/invites.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { SettingsModule } from './modules/settings/settings.module';
     CalendarModule,
     DashboardModule,
     SettingsModule,
+    InvitesModule,
   ],
 })
 export class AppModule {}

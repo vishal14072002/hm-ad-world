@@ -10,9 +10,14 @@
       routerLinkActive="on"
       [attr.data-r]="item.route"
       [title]="item.label"
-      (click)="navigate.emit()"
+      (click)="notifications.markSeenByUrl(item.route); navigate.emit()"
     >
       <span>{{ item.icon }}</span>{{ item.label }}
+      @if (notifications.counts$ | async; as counts) {
+        @if (badgeFor(item.route, counts) > 0) {
+          <b class="nav-badge">{{ badgeFor(item.route, counts) > 9 ? '9+' : badgeFor(item.route, counts) }}</b>
+        }
+      }
     </a>
     }
   }

@@ -1,0 +1,65 @@
+<div class="lgn" role="dialog" aria-modal="true" aria-labelledby="invt">
+  <div class="lgn-card">
+    <div class="logo"><b>hm ad</b><small>WORLD</small></div>
+
+    @if (loading) {
+      <h1 id="invt">Checking invite…</h1>
+      <span class="skel lg" style="margin:8px auto"></span>
+      <span class="skel sm" style="margin:0 auto"></span>
+    } @else if (doneMessage) {
+      <h1 id="invt">Welcome aboard!</h1>
+      <p class="ok" style="text-align:center;font-size:14px;margin:6px 0">{{ doneMessage }}</p>
+      <a class="btn" routerLink="/login" style="text-decoration:none">Go to Log in</a>
+    } @else if (!invite) {
+      <h1 id="invt">Invite unavailable</h1>
+      <p class="lgn-err" role="alert">{{ error }}</p>
+      <a class="btn ghost" routerLink="/login" style="text-decoration:none;justify-content:center">Back to Log in</a>
+    } @else {
+      <h1 id="invt">Join project</h1>
+      <div class="inv-box">
+        <b>{{ invite.projectName }}</b>
+        <div class="inv-meta">
+          <span class="b info">{{ invite.inviteType }}</span>
+          <span class="mut">{{ invite.roleInProject }}</span>
+        </div>
+        <small class="mut">{{ invite.email }}</small>
+      </div>
+
+      @if (!invite.existingUser) {
+        <form (ngSubmit)="accept()" novalidate style="display:flex;flex-direction:column;gap:12px">
+          <label>
+            Full name *
+            <input class="in" type="text" name="name" placeholder="Your full name" [(ngModel)]="name">
+          </label>
+          <label>
+            Create password *
+            <span class="lgn-pw">
+              <input class="in" [type]="showPw ? 'text' : 'password'" name="password" placeholder="Min 6 characters" [(ngModel)]="password">
+              <button type="button" class="lgn-eye" (click)="showPw = !showPw" [attr.aria-label]="showPw ? 'Hide password' : 'Show password'">
+                {{ showPw ? '🙈' : '👁' }}
+              </button>
+            </span>
+          </label>
+          <label>
+            Confirm password *
+            <input class="in" [type]="showPw ? 'text' : 'password'" name="confirmPassword" placeholder="Re-enter password" [(ngModel)]="confirmPassword">
+          </label>
+          <p class="lgn-err" role="alert">{{ error }}</p>
+          <button class="btn" type="submit" [disabled]="submitting">
+            @if (submitting) { <span class="btn-spin"></span>Joining… } @else { Accept Invite &amp; Join }
+          </button>
+        </form>
+      } @else {
+        <p class="lgn-note">An account already exists for this email. Click below to add this project to your account.</p>
+        <p class="lgn-err" role="alert">{{ error }}</p>
+        <button class="btn" type="button" (click)="accept()" [disabled]="submitting">
+          @if (submitting) { <span class="btn-spin"></span>Joining… } @else { Accept Invite &amp; Join }
+        </button>
+      }
+
+      <div class="lgn-links">
+        <a class="link-btn" routerLink="/login">Back to Log in</a>
+      </div>
+    }
+  </div>
+</div>

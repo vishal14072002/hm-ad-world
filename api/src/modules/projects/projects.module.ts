@@ -117,8 +117,19 @@ export class ProjectsService {
 
     const statusQuery = query.status === 'On Hold' ? ['On Hold', 'OnHold'] : query.status === 'At Risk' ? ['At Risk', 'AtRisk'] : query.status ? [query.status] : null;
 
+    const userScope = admin
+      ? {}
+      : req.permissionScope === 'all'
+      ? {}
+      : {
+          OR: [
+            scopeFilter,
+            { members: { some: { userId: req.user.id } } },
+          ],
+        };
+
     const where: any = {
-      ...scopeFilter,
+      ...userScope,
       ...(query.q ? { name: { contains: query.q, mode: 'insensitive' } } : {}),
       ...(statusQuery ? { status: { in: statusQuery } } : {}),
       ...(query.clientType ? { clientType: query.clientType } : {}),

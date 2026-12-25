@@ -190,7 +190,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   box-shadow: 0 6px 20px -8px var(--glow);
 }
 .btn.ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
-.in { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-width: 0; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.in { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-width: 0; }
 .bar { height: 8px; border-radius: 9px; background: var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand2)); }
 .tw { overflow-x: auto; }
@@ -311,8 +312,8 @@ tr:last-child td { border-bottom: 0; }
 .lgn-demo { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 
 /* Modal */
-.mdl { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 20px; background: rgba(21, 19, 28, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); overflow: auto; }
-.mdl-card { width: min(560px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border-radius: 28px; background: var(--mdl); border: 1px solid var(--line2); box-shadow: 0 30px 80px -20px rgba(20, 10, 40, .45); }
+.mdl { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 20px; background: rgba(21, 19, 28, .55); overflow: auto; }
+.mdl-card { width: min(560px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border-radius: 28px; background: var(--mdl); border: 1px solid var(--line2); box-shadow: 0 30px 80px -20px rgba(20, 10, 40, .45); transform: translateZ(0); }
 .mdl-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mdl-h h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; font-weight: 600; }
 .mdl-b { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

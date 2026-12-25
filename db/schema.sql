@@ -182,3 +182,20 @@ CREATE INDEX idx_tasks_project ON tasks(project_id);
 CREATE INDEX idx_issues_owner ON issues(owner_id);
 CREATE INDEX idx_time_user_date ON time_entries(user_id, work_date);
 CREATE INDEX idx_users_manager ON users(manager_id);
+
+CREATE TYPE invite_type AS ENUM ('Employee', 'Client');
+CREATE TYPE invite_status AS ENUM ('Pending', 'Accepted', 'Revoked');
+
+CREATE TABLE project_invites (
+  id SERIAL PRIMARY KEY,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  email VARCHAR(160) NOT NULL,
+  name VARCHAR(120),
+  invite_type invite_type NOT NULL DEFAULT 'Employee',
+  role_in_project VARCHAR(80) NOT NULL DEFAULT 'Contributor',
+  token VARCHAR(120) UNIQUE NOT NULL,
+  status invite_status NOT NULL DEFAULT 'Pending',
+  expires_at TIMESTAMPTZ NOT NULL,
+  invited_by INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationsService, UnreadCounts } from '../../core/services/notifications.service';
 
 export interface NavItem {
   route: string;
@@ -39,9 +40,15 @@ export const NAV_ITEMS: NavItem[] = [
 })
 export class SidebarComponent {
   auth = inject(AuthService);
+  notifications = inject(NotificationsService);
   @Input() expanded = false;
   @Input() mobileOpen = false;
   @Output() toggleSidebar = new EventEmitter<void>();
   @Output() navigate = new EventEmitter<void>();
   items = NAV_ITEMS;
+
+  badgeFor(route: string, counts: UnreadCounts | null): number {
+    if (!counts) return 0;
+    return this.notifications.countForRoute(route, counts);
+  }
 }

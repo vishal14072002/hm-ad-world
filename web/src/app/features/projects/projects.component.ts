@@ -1,10 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Project, ProjectMemberRow, UserRow } from '../../core/models/types';
+import { ToastService } from '../../core/services/toast.service';
+import { Project, ProjectInviteRow, ProjectMemberRow, UserRow } from '../../core/models/types';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { FilterBarComponent, FilterDef } from '../../shared/components/filter-bar/filter-bar.component';
 import { FormModalComponent, ModalField } from '../../shared/components/form-modal/form-modal.component';
@@ -28,6 +30,7 @@ import {
 })
 export class ProjectsComponent implements OnInit {
   private api = inject(ApiService);
+  private toast = inject(ToastService);
   auth = inject(AuthService);
 
   projects: Project[] = [];
@@ -52,6 +55,19 @@ export class ProjectsComponent implements OnInit {
   addingMember = false;
   removingUserId: number | null = null;
   memberError = '';
+
+  // Invite by email state
+  projectInvites: ProjectInviteRow[] = [];
+  invitesLoading = false;
+  inviteEmail = '';
+  inviteName = '';
+  inviteType: 'Employee' | 'Client' = 'Employee';
+  inviteRole = 'Contributor';
+  sendingInvite = false;
+  inviteError = '';
+  lastCreatedInviteUrl = '';
+  lastInviteEmailSent: boolean | null = null;
+  busyInviteId: number | null = null;
 
   readonly clientTypeLabel = formatClientType;
 
@@ -111,6 +127,28 @@ export class ProjectsComponent implements OnInit {
         full: true,
       },
     ];
+
+    if (!p) {
+      fields.push(
+        {
+          key: 'inviteEmails',
+          label: 'Invite by email (optional)',
+          type: 'text',
+          placeholder: 'e.g. client@company.com (comma-separated for multiple)',
+          defaultValue: '',
+        },
+        {
+          key: 'inviteType',
+          label: 'Invite role',
+          type: 'select',
+          defaultValue: 'Client',
+          options: [
+            { label: 'Client (View + Discuss)', value: 'Client' },
+            { label: 'Employee (Member)', value: 'Employee' },
+          ],
+        },
+      );
+    }
 
     if (this.auth.isAdmin) {
       fields.push({
@@ -185,6 +223,15 @@ export class ProjectsComponent implements OnInit {
     }
     if (v['dueDate'] < v['startDate']) { this.modalError = 'Due date must be on or after start date.'; return; }
 
+    const rawEmails: string = (v['inviteEmails'] || '').toString();
+    const inviteEmails = !this.editingProject
+      ? rawEmails
+          .split(/[,;\s]+/)
+          .map((e) => e.trim())
+          .filter((e) => e.includes('@'))
+      : [];
+    const inviteType: 'Client' | 'Employee' = v['inviteType'] === 'Employee' ? 'Employee' : 'Client';
+
     const payload: any = {
       name: v['name'].trim(),
       ownerId: Number(v['ownerId']),
@@ -207,7 +254,29 @@ export class ProjectsComponent implements OnInit {
       : this.api.createProject(payload);
 
     req.subscribe({
-      next: () => { this.modalOpen = false; this.load(); },
+      next: (created: any) => {
+        if (inviteEmails.length && created?.id) {
+          forkJoin(
+            inviteEmails.map((email) =>
+              this.api
+                .createProjectInvite(created.id, {
+                  email,
+                  inviteType,
+                  roleInProject: inviteType === 'Client' ? 'Client' : 'Contributor',
+                })
+                .pipe(catchError(() => of(null))),
+            ),
+          ).subscribe((results) => {
+            const sent = results.filter((r) => r?.emailSent).length;
+            if (sent) this.toast.success(`${sent} invite email${sent > 1 ? 's' : ''} sent!`);
+            this.modalOpen = false;
+            this.load();
+          });
+        } else {
+          this.modalOpen = false;
+          this.load();
+        }
+      },
       error: (e) => { this.modalError = e?.error?.message || 'Could not save project.'; },
     });
   }
@@ -247,6 +316,17 @@ export class ProjectsComponent implements OnInit {
     this.addMemberRole = 'Contributor';
     this.selectedMemberIds = [];
     this.memberDropdownOpen = false;
+
+    this.projectInvites = [];
+    this.inviteEmail = '';
+    this.inviteName = '';
+    this.inviteType = 'Employee';
+    this.inviteRole = 'Contributor';
+    this.inviteError = '';
+    this.lastCreatedInviteUrl = '';
+    this.lastInviteEmailSent = null;
+    this.loadInvites(p.id);
+
     if (!this.users.length) {
       this.api.getUsers().subscribe((u) => { this.users = u; });
     }
@@ -258,6 +338,106 @@ export class ProjectsComponent implements OnInit {
     this.selectedMemberIds = [];
     this.memberDropdownOpen = false;
     this.memberError = '';
+    this.projectInvites = [];
+    this.inviteError = '';
+    this.lastCreatedInviteUrl = '';
+    this.lastInviteEmailSent = null;
+  }
+
+  onInviteTypeChange() {
+    if (this.inviteType === 'Client') {
+      this.inviteRole = 'Client';
+    } else if (this.inviteRole === 'Client') {
+      this.inviteRole = 'Contributor';
+    }
+  }
+
+  loadInvites(projectId: number) {
+    this.invitesLoading = true;
+    this.api.getProjectInvites(projectId).subscribe({
+      next: (items) => {
+        this.projectInvites = items;
+        this.invitesLoading = false;
+      },
+      error: () => {
+        this.invitesLoading = false;
+      },
+    });
+  }
+
+  sendInvite() {
+    if (!this.membersModalProject) return;
+    const email = this.inviteEmail.trim();
+    if (!email || !email.includes('@')) {
+      this.inviteError = 'Enter a valid email address.';
+      return;
+    }
+
+    this.inviteError = '';
+    this.sendingInvite = true;
+    const targetProject = this.membersModalProject;
+
+    this.api
+      .createProjectInvite(targetProject.id, {
+        email,
+        name: this.inviteName.trim() || undefined,
+        inviteType: this.inviteType,
+        roleInProject: this.inviteType === 'Client' ? 'Client' : this.inviteRole,
+      })
+      .subscribe({
+        next: (res) => {
+          this.sendingInvite = false;
+          this.projectInvites = [res.invite, ...this.projectInvites];
+          this.lastCreatedInviteUrl = res.inviteUrl;
+          this.lastInviteEmailSent = res.emailSent;
+          this.inviteEmail = '';
+          this.inviteName = '';
+        },
+        error: (e) => {
+          this.sendingInvite = false;
+          this.inviteError = e?.error?.message || 'Could not create invite.';
+        },
+      });
+  }
+
+  copyInviteLink(url: string) {
+    if (!url) return;
+    navigator.clipboard?.writeText(url).then(
+      () => this.toast.success('Invite link copied to clipboard'),
+      () => this.toast.error('Could not copy link. Please copy it manually.'),
+    );
+  }
+
+  resendInvite(inv: ProjectInviteRow) {
+    if (!this.membersModalProject) return;
+    this.busyInviteId = inv.id;
+    this.api.resendProjectInvite(this.membersModalProject.id, inv.id).subscribe({
+      next: (res) => {
+        this.busyInviteId = null;
+        this.projectInvites = this.projectInvites.map((x) => (x.id === inv.id ? res.invite : x));
+        this.lastCreatedInviteUrl = res.inviteUrl;
+        this.lastInviteEmailSent = res.emailSent;
+      },
+      error: (e) => {
+        this.busyInviteId = null;
+        this.inviteError = e?.error?.message || 'Could not resend invite.';
+      },
+    });
+  }
+
+  revokeInvite(inv: ProjectInviteRow) {
+    if (!this.membersModalProject) return;
+    this.busyInviteId = inv.id;
+    this.api.revokeProjectInvite(this.membersModalProject.id, inv.id).subscribe({
+      next: () => {
+        this.busyInviteId = null;
+        this.projectInvites = this.projectInvites.map((x) => (x.id === inv.id ? { ...x, status: 'Revoked' } : x));
+      },
+      error: (e) => {
+        this.busyInviteId = null;
+        this.inviteError = e?.error?.message || 'Could not revoke invite.';
+      },
+    });
   }
 
   addMember() {

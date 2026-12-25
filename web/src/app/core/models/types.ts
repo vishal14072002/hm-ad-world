@@ -18,6 +18,19 @@ export interface ProjectMemberRow {
   roleInProject: string;
 }
 
+export interface ProjectInviteRow {
+  id: number;
+  projectId: number;
+  email: string;
+  name: string | null;
+  inviteType: 'Employee' | 'Client';
+  roleInProject: string;
+  status: 'Pending' | 'Accepted' | 'Revoked';
+  expiresAt: string;
+  inviteUrl: string;
+  createdAt: string;
+}
+
 export interface Project {
   id: number;
   name: string;

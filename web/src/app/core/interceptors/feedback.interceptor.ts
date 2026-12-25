@@ -4,13 +4,19 @@ import { catchError, finalize, tap, throwError } from 'rxjs';
 import { LoadingService } from '../services/loading.service';
 import { ToastService } from '../services/toast.service';
 
-const SILENT_PATHS = ['/api/auth/ping', '/api/auth/refresh', '/api/auth/me', '/api/auth/logout'];
+const SILENT_PATHS = ['/api/auth/ping', '/api/auth/refresh', '/api/auth/me', '/api/auth/logout', '/api/activity/summary'];
 
 function successLabelFor(method: string, url: string): string | null {
   if (url.includes('/api/auth/login') || url.includes('/api/auth/signup')) return null;
   if (url.includes('/api/auth/forgot-password') || url.includes('/api/auth/reset-password')) return null;
   if (url.includes('/api/auth/profile')) return 'Profile updated successfully';
 
+  if (url.includes('/api/invites/accept')) return 'Joined project!';
+  if (url.includes('/invites')) {
+    if (url.includes('/resend')) return 'Invite resent';
+    if (method === 'DELETE') return 'Invite revoked';
+    if (method === 'POST') return 'Invite created';
+  }
   if (url.includes('/members')) {
     return method === 'DELETE' ? 'Member removed from project' : 'Member added to project';
   }

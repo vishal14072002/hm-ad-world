@@ -1,11 +1,14 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AuthService } from './core/services/auth.service';
 import { ApiService } from './core/services/api.service';
 import { ThemeService } from './core/services/theme.service';
 import { LoadingService } from './core/services/loading.service';
+import { ToastService } from './core/services/toast.service';
+import { NotificationsService } from './core/services/notifications.service';
 import { ToastContainerComponent } from './shared/components/toast/toast.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { TopbarComponent } from './layout/topbar/topbar.component';
@@ -30,6 +33,8 @@ export class AppComponent implements OnInit {
   theme = inject(ThemeService);
   loadingService = inject(LoadingService);
   private api = inject(ApiService);
+  private toast = inject(ToastService);
+  private notifications = inject(NotificationsService);
   private router = inject(Router);
 
   sidebarOpen = localStorage.getItem('sbOpen') === '1';
@@ -66,6 +71,23 @@ export class AppComponent implements OnInit {
         defaultValue: [],
         full: true,
       },
+      {
+        key: 'inviteEmails',
+        label: 'Invite by email (optional)',
+        type: 'text',
+        placeholder: 'e.g. client@company.com (comma-separated for multiple)',
+        defaultValue: '',
+      },
+      {
+        key: 'inviteType',
+        label: 'Invite role',
+        type: 'select',
+        defaultValue: 'Client',
+        options: [
+          { label: 'Client (View + Discuss)', value: 'Client' },
+          { label: 'Employee (Member)', value: 'Employee' },
+        ],
+      },
     ];
     if (this.auth.isAdmin) {
       fields.push({ key: 'budgetRupees', label: 'Budget (₹) — Admin only', type: 'number', min: 1, placeholder: 'e.g. 250000', full: true, required: true });
@@ -85,8 +107,14 @@ export class AppComponent implements OnInit {
     this.theme.init();
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e: any) => {
       const url: string = e.urlAfterRedirects || e.url;
-      this.isLoginRoute = url.startsWith('/login') || url.startsWith('/signup');
+      this.isLoginRoute = url.startsWith('/login') || url.startsWith('/signup') || url.startsWith('/invite');
       this.isDashboard = url.startsWith('/dashboard');
+      if (this.isLoginRoute || !this.auth.currentUser) {
+        this.notifications.stopPolling();
+      } else {
+        this.notifications.markSeenByUrl(url);
+        this.notifications.startPolling();
+      }
     });
   }
 
@@ -128,6 +156,13 @@ export class AppComponent implements OnInit {
     if (v['startDate'] < today) { this.projectModalError = `Start date must be today (${today}) or later.`; return; }
     if (v['dueDate'] < v['startDate']) { this.projectModalError = 'Due date must be on or after start date.'; return; }
 
+    const rawEmails: string = (v['inviteEmails'] || '').toString();
+    const inviteEmails = rawEmails
+      .split(/[,;\s]+/)
+      .map((e) => e.trim())
+      .filter((e) => e.includes('@'));
+    const inviteType: 'Client' | 'Employee' = v['inviteType'] === 'Employee' ? 'Employee' : 'Client';
+
     const payload: any = {
       name: v['name'].trim(),
       ownerId: Number(v['ownerId']),
@@ -146,9 +181,30 @@ export class AppComponent implements OnInit {
     }
 
     this.api.createProject(payload).subscribe({
-      next: () => {
-        this.projectModalOpen = false;
-        this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => this.router.navigate(['/projects']));
+      next: (created) => {
+        const done = () => {
+          this.projectModalOpen = false;
+          this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => this.router.navigate(['/projects']));
+        };
+        if (inviteEmails.length && created?.id) {
+          forkJoin(
+            inviteEmails.map((email) =>
+              this.api
+                .createProjectInvite(created.id, {
+                  email,
+                  inviteType,
+                  roleInProject: inviteType === 'Client' ? 'Client' : 'Contributor',
+                })
+                .pipe(catchError(() => of(null))),
+            ),
+          ).subscribe((results) => {
+            const sent = results.filter((r) => r?.emailSent).length;
+            if (sent) this.toast.success(`${sent} invite email${sent > 1 ? 's' : ''} sent!`);
+            done();
+          });
+        } else {
+          done();
+        }
       },
       error: (e) => { this.projectModalError = e?.error?.message || 'Could not create project.'; },
     });
@@ -173,6 +229,7 @@ export class AppComponent implements OnInit {
   }
 
   logout() {
+    this.notifications.stopPolling();
     this.auth.logout();
     this.router.navigate(['/login']);
   }

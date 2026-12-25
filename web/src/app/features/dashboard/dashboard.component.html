@@ -9,7 +9,12 @@
   <div class="dg">
     <!-- My Tasks -->
     <section class="card a-t">
-      <h3>My Tasks <a class="ib mini" routerLink="/tasks" aria-label="Open My Tasks">&#8599;</a></h3>
+      <h3>
+        My Tasks
+        @if (auth.hasPermission('tasks.view')) {
+          <a class="ib mini" routerLink="/tasks" aria-label="Open My Tasks">&#8599;</a>
+        }
+      </h3>
       <div class="pills">
         <button type="button" [class.on]="dt === 'today'" (click)="dt = 'today'">Today</button>
         <button type="button" [class.on]="dt === 'tomorrow'" (click)="dt = 'tomorrow'">Tomorrow</button>
@@ -56,7 +61,12 @@
 
     <!-- Done vs Open Tasks -->
     <section class="card a-i">
-      <h3>Done vs Open Tasks <a class="ib mini" routerLink="/tasks" aria-label="Open Done vs Open Tasks">&#8599;</a></h3>
+      <h3>
+        Done vs Open Tasks
+        @if (auth.hasPermission('tasks.view')) {
+          <a class="ib mini" routerLink="/tasks" aria-label="Open Done vs Open Tasks">&#8599;</a>
+        }
+      </h3>
       @if (data.doneVsOpenByProject.length) {
         <svg [attr.viewBox]="'0 0 300 ' + (data.doneVsOpenByProject.length * 24 + 6)" style="width:100%">
           @for (r of data.doneVsOpenByProject; track r.projectName; let i = $index) {
@@ -71,20 +81,26 @@
           <span><i style="background:#8b2fd6"></i>Still open</span>
         </div>
       } @else {
-        <p class="mut">No tasks are linked to projects yet.</p>
+        <p class="mut">No tasks are linked to your projects yet.</p>
       }
     </section>
 
-    <!-- Upcoming Milestones -->
+    <!-- Upcoming Deadlines (replaces Milestones) -->
     <section class="card a-m">
-      <h3>Upcoming Milestones <a class="ib mini" routerLink="/milestones" aria-label="Open Upcoming Milestones">&#8599;</a></h3>
-      @for (m of filteredMilestones; track m.id) {
+      <h3>Upcoming Deadlines <a class="ib mini" routerLink="/projects" aria-label="Open Projects">&#8599;</a></h3>
+      @for (p of filteredDeadlines; track p.id) {
         <div class="mt">
-          <div><small>{{ m.projectName }}</small><b>{{ m.title }}</b></div>
-          <div style="text-align:right"><b>{{ m.dueDate | date:'d MMM' }}</b><br><app-badge [text]="m.status" /></div>
+          <div>
+            <small>{{ p.service }} · {{ p.progress }}% done</small>
+            <b>{{ p.name }}</b>
+          </div>
+          <div style="text-align:right">
+            <b>{{ p.dueDate | date:'d MMM' }}</b><br>
+            <app-badge [text]="p.status" />
+          </div>
         </div>
       } @empty {
-        <p class="mut">No upcoming milestones.</p>
+        <p class="mut">No upcoming project deadlines.</p>
       }
     </section>
 
@@ -101,14 +117,21 @@
 
     <!-- Open Issues -->
     <section class="card a-k">
-      <h3>Open Issues <a class="ib mini" routerLink="/issues" aria-label="Open Open Issues">&#8599;</a></h3>
+      <h3>
+        Open Issues
+        @if (auth.hasPermission('issues.view')) {
+          <a class="ib mini" routerLink="/issues" aria-label="Open Issues">&#8599;</a>
+        }
+      </h3>
       @for (iss of filteredIssues; track iss.id) {
         <div class="tc">
           <i class="av">{{ iss.ownerName[0] }}</i>
           <div>
             <b>{{ iss.title }}</b>
             <p class="mut" style="margin:2px 0 8px;font-size:12px">{{ iss.projectName }}, {{ iss.severity }} severity</p>
-            <button type="button" class="chip" (click)="resolveIssue(iss.id)">Mark resolved</button>
+            @if (auth.hasPermission('issues.edit')) {
+              <button type="button" class="chip" (click)="resolveIssue(iss.id)">Mark resolved</button>
+            }
           </div>
         </div>
       } @empty {

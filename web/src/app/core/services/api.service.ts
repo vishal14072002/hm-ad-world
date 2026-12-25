@@ -9,6 +9,7 @@ import {
   MilestoneItem,
   OrgNode,
   Project,
+  ProjectInviteRow,
   ProjectMemberRow,
   TaskItem,
   TimesheetRow,
@@ -48,6 +49,46 @@ export class ApiService {
   }
   removeProjectMember(projectId: number, userId: number) {
     return this.http.delete<{ ok: boolean }>(`/api/projects/${projectId}/members/${userId}`);
+  }
+
+  getProjectInvites(projectId: number) {
+    return this.http.get<ProjectInviteRow[]>(`/api/projects/${projectId}/invites`);
+  }
+  createProjectInvite(
+    projectId: number,
+    payload: { email: string; name?: string; inviteType: 'Employee' | 'Client'; roleInProject?: string },
+  ) {
+    return this.http.post<{ invite: ProjectInviteRow; inviteUrl: string; emailSent: boolean }>(
+      `/api/projects/${projectId}/invites`,
+      payload,
+    );
+  }
+  resendProjectInvite(projectId: number, inviteId: number) {
+    return this.http.post<{ invite: ProjectInviteRow; inviteUrl: string; emailSent: boolean }>(
+      `/api/projects/${projectId}/invites/${inviteId}/resend`,
+      {},
+    );
+  }
+  revokeProjectInvite(projectId: number, inviteId: number) {
+    return this.http.delete<{ ok: boolean }>(`/api/projects/${projectId}/invites/${inviteId}`);
+  }
+  verifyInvite(token: string) {
+    return this.http.get<{
+      projectId: number;
+      projectName: string;
+      email: string;
+      name: string;
+      inviteType: 'Employee' | 'Client';
+      roleInProject: string;
+      existingUser: boolean;
+      expiresAt: string;
+    }>('/api/invites/verify', { params: { token } });
+  }
+  acceptInvite(payload: { token: string; name?: string; password?: string }) {
+    return this.http.post<{ ok: boolean; needsLogin: boolean; email: string; projectName: string }>(
+      '/api/invites/accept',
+      payload,
+    );
   }
 
   getTasks(filters: Record<string, string | undefined> = {}) {

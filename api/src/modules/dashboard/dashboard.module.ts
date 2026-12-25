@@ -10,28 +10,72 @@ export class DashboardService {
   constructor(private prisma: PrismaService, private scope: ScopeService) {}
 
   async getDashboard(req: any, period = 'month') {
+    const isAdmin = req.user?.role === 'CEO' || req.user?.role === 'Admin';
     const taskScope = await this.scope.getEffectiveScope(req.user, 'tasks.view');
-    const taskFilter = await this.scope.buildUserFilter(req.user, taskScope, 'assigneeId');
+    const issueScope = await this.scope.getEffectiveScope(req.user, 'issues.view');
 
-    const [projects, tasks, milestones, issues] = await Promise.all([
-      this.prisma.project.findMany({ include: { tasks: { select: { status: true } } } }),
-      this.prisma.task.findMany({
-        where: taskFilter,
-        include: { project: { select: { name: true } }, assignee: { select: { name: true } } },
-        orderBy: { dueDate: 'asc' },
-      }),
-      this.prisma.milestone.findMany({
-        where: { status: { not: 'Reached' } },
-        include: { project: { select: { name: true } } },
-        orderBy: { dueDate: 'asc' },
-      }),
-      this.prisma.issue.findMany({
-        where: { status: { not: 'Resolved' } },
-        include: { project: { select: { name: true } }, owner: { select: { name: true } } },
-        orderBy: { reportedDate: 'desc' },
-        take: 4,
-      }),
-    ]);
+    const projectWhere = isAdmin
+      ? {}
+      : {
+          OR: [
+            { ownerId: req.user.id },
+            { members: { some: { userId: req.user.id } } },
+          ],
+        };
+
+    const projects = await this.prisma.project.findMany({
+      where: projectWhere,
+      include: { tasks: { select: { status: true } } },
+      orderBy: { dueDate: 'asc' },
+    });
+
+    const projectIds = projects.map((p) => p.id);
+
+    const taskFilter =
+      taskScope === 'none'
+        ? null
+        : await this.scope.buildUserFilter(req.user, taskScope, 'assigneeId');
+
+    const tasks =
+      taskFilter === null
+        ? []
+        : await this.prisma.task.findMany({
+            where: {
+              ...taskFilter,
+              ...(isAdmin ? {} : { projectId: { in: projectIds } }),
+            },
+            include: { project: { select: { name: true } }, assignee: { select: { name: true } } },
+            orderBy: { dueDate: 'asc' },
+          });
+
+    const issues =
+      issueScope === 'none' && !isAdmin
+        ? []
+        : await this.prisma.issue.findMany({
+            where: {
+              status: { not: 'Resolved' },
+              ...(isAdmin ? {} : { projectId: { in: projectIds } }),
+            },
+            include: { project: { select: { name: true } }, owner: { select: { name: true } } },
+            orderBy: { reportedDate: 'desc' },
+            take: 4,
+          });
+
+    const upcomingDeadlines = projects
+      .filter((p) => p.status !== 'Completed')
+      .slice(0, 5)
+      .map((p) => {
+        const done = p.tasks.filter((t) => t.status === 'Done').length;
+        const progress = p.tasks.length ? Math.round((done / p.tasks.length) * 100) : 0;
+        return {
+          id: p.id,
+          name: p.name,
+          service: p.service,
+          status: p.status,
+          dueDate: p.dueDate.toISOString().slice(0, 10),
+          progress,
+        };
+      });
 
     return {
       period,
@@ -55,13 +99,7 @@ export class DashboardService {
         status: t.status === 'ToDo' ? 'To Do' : t.status === 'InProgress' ? 'In Progress' : t.status,
         dueDate: t.dueDate.toISOString().slice(0, 10),
       })),
-      milestones: milestones.map((m) => ({
-        id: m.id,
-        title: m.title,
-        projectName: m.project.name,
-        dueDate: m.dueDate.toISOString().slice(0, 10),
-        status: m.status === 'AtRisk' ? 'At Risk' : m.status,
-      })),
+      upcomingDeadlines,
       openIssues: issues.map((i) => ({
         id: i.id,
         title: i.title,

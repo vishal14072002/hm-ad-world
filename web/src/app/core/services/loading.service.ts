@@ -9,11 +9,19 @@ export class LoadingService {
 
   start() {
     this.active++;
-    if (this.active === 1) this.subject.next(true);
+    if (this.active === 1) {
+      queueMicrotask(() => {
+        if (this.active > 0) this.subject.next(true);
+      });
+    }
   }
 
   stop() {
     this.active = Math.max(0, this.active - 1);
-    if (this.active === 0) this.subject.next(false);
+    if (this.active === 0) {
+      queueMicrotask(() => {
+        if (this.active === 0) this.subject.next(false);
+      });
+    }
   }
 }
